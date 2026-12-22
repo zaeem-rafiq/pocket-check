@@ -35,7 +35,7 @@ Read from https://buildbreak.sh, https://buildbreak.sh/llms-full.txt and https:/
 
 - Never commit a secret. `REVYL_API_KEY` and Convex keys live in Convex environment variables.
 - Mark only faults that code can measure. Check each published fault by hand before it appears on the gallery board.
-- The gallery board uses the Chrome measurement only, for the 64 entries. It uses no phone runs and no partner sites. The owner chose this on 2026-12-21.
+- The gallery board uses the Chrome measurement only, for the gallery's entries (72 on 2026-12-22). It uses no phone runs and no partner sites. The owner chose this on 2026-12-21. Its headline is tap targets under 44 px, which the owner chose on 2026-12-22 after only 1 of 72 entries scrolled sideways.
 - Close every Revyl session after a failure or a timeout. Copy each screenshot into Convex storage.
 - Accept public https links only, and block private addresses. Limit runs on the server, and hold back minutes for judges.
 - Show a Revyl failure as "could not test", apart from pass and fail.

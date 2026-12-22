@@ -15,7 +15,7 @@ test('shows the product name', async ({ page }) => {
   await expect(page.getByText('Paste a link to start.')).toBeVisible()
   await expect(page.getByText('Example illustration, not a real result')).toBeVisible()
   // No board measurement yet, so no statistic is shown.
-  await expect(page.getByText('scroll sideways at phone width')).toHaveCount(0)
+  await expect(page.getByText('have a tap target under 44 px')).toHaveCount(0)
 })
 
 test('shows a real featured report and the board figure when they exist', async ({ page }) => {

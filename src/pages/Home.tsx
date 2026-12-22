@@ -270,15 +270,15 @@ function Sample() {
 function Strip() {
   const rows = useBackend().useBoard()
   if (!rows?.length) return null
-  const sideways = rows.filter((row) => row.sidewaysPx > 0).length
+  const small = rows.filter((row) => row.smallTargets > 0).length
   return (
     <div className="strip">
       <div className="num">
-        {sideways}
+        {small}
         <small> / {rows.length}</small>
       </div>
       <p>
-        measured Build Break apps scroll sideways at phone width
+        measured Build Break apps have a tap target under 44 px
         <br />
         <a className="tl" href="/board" onClick={follow}>
           See the board →
@@ -289,11 +289,11 @@ function Strip() {
   )
 }
 
-export function Matrix({ rows }: { rows: { sidewaysPx: number; url: string }[] }) {
+export function Matrix({ rows }: { rows: { smallTargets: number; url: string }[] }) {
   return (
     <div className="mx" aria-hidden="true">
       {rows.map((row) => (
-        <i key={row.url} className={row.sidewaysPx > 0 ? 'hit' : ''} />
+        <i key={row.url} className={row.smallTargets > 0 ? 'hit' : ''} />
       ))}
     </div>
   )

@@ -2,20 +2,19 @@ import { useState } from 'react'
 import { DidNotLoad, Message, Safe } from '../components/Frame.tsx'
 import { useBackend, type BoardRow } from '../data/backend.ts'
 import { navigate } from '../router.ts'
-import { day, faultCount, hostOf } from '../view.ts'
+import { day, hostOf } from '../view.ts'
 import { Matrix } from './Home.tsx'
 
 type Filter = 'all' | 'faults' | 'clean'
 
 function Entries({ rows }: { rows: BoardRow[] }) {
   const [filter, setFilter] = useState<Filter>('all')
-  const faulty = rows.filter((row) => faultCount(row) > 0)
-  const sideways = rows.filter((row) => row.sidewaysPx > 0).length
-  const shown = filter === 'all' ? rows : rows.filter((row) => faultCount(row) > 0 === (filter === 'faults'))
+  const faulty = rows.filter((row) => row.smallTargets > 0)
+  const shown = filter === 'all' ? rows : rows.filter((row) => row.smallTargets > 0 === (filter === 'faults'))
   const filters: [Filter, string][] = [
     ['all', `All ${rows.length}`],
-    ['faults', `Faults ${faulty.length}`],
-    ['clean', `Clean ${rows.length - faulty.length}`],
+    ['faults', `Small targets ${faulty.length}`],
+    ['clean', `None ${rows.length - faulty.length}`],
   ]
   return (
     <>
@@ -23,15 +22,15 @@ function Entries({ rows }: { rows: BoardRow[] }) {
         [ {rows.length} {rows.length === 1 ? 'ENTRY' : 'ENTRIES'} ]
       </span>
       <p className="sub">
-        Build Break entries, measured by code in Chrome at phone width (390 px). Each fault was checked by hand.
+        Build Break entries, measured by code in Chrome at phone width (390 px). A tap target is a link, button or field. Under 44 px wide or high, it is hard to hit with a thumb. Links inside text count. Each number was measured twice, on two machines.
       </p>
       <div className="strip">
         <div className="num">
-          {sideways}
+          {faulty.length}
           <small> / {rows.length}</small>
         </div>
         <p>
-          measured Build Break apps scroll sideways at phone width
+          measured Build Break apps have a tap target under 44 px
           <br />
           Is one of these yours? Fix it, then test again.
         </p>
@@ -53,11 +52,11 @@ function Entries({ rows }: { rows: BoardRow[] }) {
       </div>
       <ul className="log">
         {shown.map((row) => {
-          const count = faultCount(row)
+          const count = row.smallTargets
           return (
             <li className="br" key={row.url}>
               <span className={`st ${count ? 'bad' : 'ok'}`}>
-                {count ? `✕ ${count} ${count === 1 ? 'fault' : 'faults'}` : '✓ Clean'}
+                {count ? `${count} small` : '✓ None'}
               </span>
               <a className="nm" href={row.url} target="_blank" rel="noreferrer">
                 {row.name}
@@ -66,7 +65,6 @@ function Entries({ rows }: { rows: BoardRow[] }) {
                 </small>
               </a>
               <span className="x x1">sideways {row.sidewaysPx} px</span>
-              <span className="x">small targets {row.smallTargets}</span>
             </li>
           )
         })}
@@ -100,7 +98,7 @@ function Content() {
   if (rows.length === 0) {
     return (
       <>
-        <Message kind="info">The test of all 64 entries has not run yet. Check back soon, or test your own app now.</Message>
+        <Message kind="info">The test of the Build Break entries has not run yet. Check back soon, or test your own app now.</Message>
         <button type="button" className="btn narrow" onClick={() => navigate('/')}>
           Test your own app <i aria-hidden="true">→</i>
         </button>
