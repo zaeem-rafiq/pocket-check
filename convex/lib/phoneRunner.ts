@@ -3,6 +3,7 @@
 // (fakeRunner.ts) share the same step sequence.
 // NOT VERIFIED AGAINST REVYL: the sequence is shaped after docs/sponsors/revyl/verify.md and has
 // only been exercised with the fake.
+import { INSTRUCTION_TIMEOUT_MS, VALIDATION_TIMEOUT_MS } from './config.ts'
 import { checkPublicUrl } from './publicUrl.ts'
 
 export type Platform = 'ios' | 'android' | 'web'
@@ -33,15 +34,33 @@ export interface RunReport {
   closeError: string | null
 }
 
+export type Phase = 'opening' | 'trying' | 'checking'
+
+export interface RunOptions {
+  /** Told when the session is ready, or why it never started. */
+  onOpen?: (errorCode: string | null) => void | Promise<void>
+  /** Told what the runner is about to do on a line. */
+  onPhase?: (line: number, phase: Phase) => void | Promise<void>
+  /** When given, gets a picture after every step of a line. */
+  onScreen?: (png: Uint8Array) => void | Promise<void>
+  /** Time (as now() counts it) after which no new step starts. */
+  deadline?: number
+  now?: () => number
+  /** Waited after the link is opened, because openUrl returns before the page has loaded. */
+  settle?: () => Promise<void>
+}
+
 export interface PhoneRunner {
-  run(request: RunRequest, onLine?: (result: LineResult) => void | Promise<void>): Promise<RunReport>
+  run(request: RunRequest, onLine?: (result: LineResult) => void | Promise<void>, options?: RunOptions): Promise<RunReport>
+  /** For a run with no lines: opens the link and takes one picture. */
+  look(request: Omit<RunRequest, 'lines'>, options?: RunOptions): Promise<{ opened: boolean; closeError: string | null }>
 }
 
 /** The part of a Verify session that the runner uses. */
 export interface DeviceSession {
   openUrl(url: string): Promise<void>
-  instruction(text: string): Promise<unknown>
-  validation(text: string, options: { soft: true }): Promise<{ passed: boolean; reason?: string }>
+  instruction(text: string, options?: { timeout?: number }): Promise<unknown>
+  validation(text: string, options: { soft: true; timeout?: number }): Promise<{ passed: boolean; reason?: string }>
   screenshot(): Promise<Uint8Array>
   close(): Promise<void>
 }
@@ -65,9 +84,82 @@ export function safeMessage(error: unknown): string {
   return message.replace(/\b(?:wss?|https?):\/\/\S+/g, '[link removed]')
 }
 
+/** Revyl's written reason for a failed step. Its error message also carries a session link. */
+function failureReason(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'result' in error) {
+    const result = error.result
+    if (typeof result === 'object' && result !== null && 'reason' in result && typeof result.reason === 'string') {
+      return safeMessage(result.reason)
+    }
+  }
+  return safeMessage(error)
+}
+
+// Time kept free for one step: below this, the line is not started.
+const MIN_STEP_MS = 5_000
+const CALL_LIMIT_MS = 30_000
+
+/** Bounds calls that have no timeout of their own, so one that hangs cannot eat the run. */
+async function within<T>(work: Promise<T>, ms = CALL_LIMIT_MS): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error('The step took too long.'), { code: 'TIMEOUT' })), ms)
+  })
+  try {
+    return await Promise.race([work, limit])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export function createRunner(openDevice: OpenDevice): PhoneRunner {
+  const close = async (session: DeviceSession): Promise<string | null> => {
+    try {
+      await within(session.close())
+      return null
+    } catch (error) {
+      return safeMessage(error)
+    }
+  }
+  const picture = async (session: DeviceSession): Promise<Uint8Array | null> => {
+    try {
+      return await within(session.screenshot())
+    } catch {
+      return null // A missing picture never changes a verdict.
+    }
+  }
+
   return {
-    async run({ platform, url, lines }, onLine) {
+    async look({ platform, url }, options = {}) {
+      const checked = checkPublicUrl(url)
+      if (!checked.ok) throw new Error(checked.reason)
+      let session: DeviceSession
+      try {
+        session = await openDevice(platform, checked.url)
+      } catch (error) {
+        await options.onOpen?.(errorCode(error))
+        return { opened: false, closeError: null }
+      }
+      let closeError: string | null
+      try {
+        await options.onOpen?.(null)
+        try {
+          await within(session.openUrl(checked.url))
+          await options.settle?.()
+          const png = await picture(session)
+          if (png) await options.onScreen?.(png)
+        } catch {
+          // Nothing is judged in this kind of run, so a missing picture is all that is lost.
+        }
+      } finally {
+        closeError = await close(session)
+      }
+      return { opened: true, closeError }
+    },
+
+    async run({ platform, url, lines }, onLine, options = {}) {
+      const { onPhase, onScreen, deadline = Infinity, now = Date.now, settle } = options
+      const left = () => deadline - now()
       const checked = checkPublicUrl(url)
       if (!checked.ok) throw new Error(checked.reason)
       const wanted = lines.map((line) => line.trim())
@@ -91,11 +183,13 @@ export function createRunner(openDevice: OpenDevice): PhoneRunner {
       try {
         session = await openDevice(platform, checked.url)
       } catch (error) {
+        await options.onOpen?.(errorCode(error))
         for (const index of wanted.keys()) await record(untested(index, safeMessage(error), errorCode(error)))
         return report
       }
 
       try {
+        await options.onOpen?.(null)
         // After one testing-side error the session's state is unknown, so no later verdict is trusted.
         let broken = false
         for (const [index, line] of wanted.entries()) {
@@ -103,35 +197,51 @@ export function createRunner(openDevice: OpenDevice): PhoneRunner {
             await record(untested(index, 'Not tried, because an earlier line could not be tested.', 'NOT_TRIED'))
             continue
           }
+          if (left() < MIN_STEP_MS) {
+            await record(untested(index, 'Not tried, because the run ran out of time.', 'OUT_OF_TIME'))
+            continue
+          }
           const result = untested(index, '', 'UNKNOWN')
+          const show = async () => {
+            if (!onScreen) return
+            const png = await picture(session)
+            if (png) await onScreen(png)
+          }
           try {
             // Each line starts from the submitted page. openUrl returns when Revyl accepts it,
             // not when the page has loaded.
-            await session.openUrl(checked.url)
-            await session.instruction(`On the open web page, do what is needed to check this: ${line}`)
-            const verdict = await session.validation(`This is true of the web page now: ${line}`, { soft: true })
+            await onPhase?.(index, 'opening')
+            await within(session.openUrl(checked.url))
+            await settle?.()
+            await show()
+            await onPhase?.(index, 'trying')
+            await session.instruction(`On the open web page, do what is needed to check this: ${line}`, {
+              timeout: Math.max(1, Math.min(INSTRUCTION_TIMEOUT_MS, left())),
+            })
+            await show()
+            await onPhase?.(index, 'checking')
+            const verdict = await session.validation(`This is true of the web page now: ${line}`, {
+              soft: true,
+              timeout: Math.max(1, Math.min(VALIDATION_TIMEOUT_MS, left())),
+            })
             result.outcome = verdict.passed ? 'passed' : 'failed'
             result.reasoning = safeMessage(verdict.reason ?? '')
             result.errorCode = null
           } catch (error) {
             result.errorCode = errorCode(error)
-            result.reasoning = safeMessage(error)
-            if (APP_FAILURE_CODES.has(result.errorCode)) result.outcome = 'failed'
-            else broken = true
+            if (APP_FAILURE_CODES.has(result.errorCode)) {
+              result.outcome = 'failed'
+              result.reasoning = failureReason(error)
+            } else {
+              result.reasoning = safeMessage(error)
+              broken = true
+            }
           }
-          try {
-            result.screenshot = await session.screenshot()
-          } catch {
-            result.screenshot = null // A missing picture never changes a verdict.
-          }
+          result.screenshot = await picture(session)
           await record(result)
         }
       } finally {
-        try {
-          await session.close()
-        } catch (error) {
-          report.closeError = safeMessage(error)
-        }
+        report.closeError = await close(session)
       }
       return report
     },

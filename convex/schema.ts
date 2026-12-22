@@ -1,0 +1,81 @@
+import { defineSchema, defineTable } from 'convex/server'
+import { v } from 'convex/values'
+
+export const platform = v.union(v.literal('ios'), v.literal('android'))
+export const outcome = v.union(v.literal('passed'), v.literal('failed'), v.literal('could_not_test'))
+export const phase = v.union(v.literal('opening'), v.literal('trying'), v.literal('checking'))
+
+export const phone = v.object({
+  state: v.union(
+    v.literal('waiting'),
+    v.literal('starting'),
+    v.literal('running'),
+    v.literal('done'),
+    v.literal('did_not_start'),
+  ),
+  step: v.optional(v.object({ line: v.number(), phase })),
+  /** The newest picture of this phone. */
+  shot: v.optional(v.id('_storage')),
+})
+
+export const layout = v.object({
+  state: v.union(v.literal('pending'), v.literal('measured'), v.literal('could_not_test')),
+  sidewaysPx: v.optional(v.number()),
+  smallTargets: v.optional(v.number()),
+  reason: v.optional(v.string()),
+})
+
+export default defineSchema({
+  runs: defineTable({
+    visitorId: v.string(),
+    url: v.string(),
+    lines: v.array(v.string()),
+    status: v.union(
+      v.literal('checking'),
+      v.literal('refused'),
+      v.literal('queued'),
+      v.literal('running'),
+      v.literal('done'),
+      v.literal('did_not_finish'),
+    ),
+    /** True until the run is over. One active run per visitor. */
+    active: v.boolean(),
+    /** The day whose cap this run was counted in, or absent when it no longer counts. */
+    countedDay: v.optional(v.string()),
+    message: v.optional(v.string()),
+    queuedAt: v.optional(v.number()),
+    startedAt: v.optional(v.number()),
+    finishedAt: v.optional(v.number()),
+    phones: v.object({ ios: phone, android: phone }),
+    layout,
+    /** Set by hand: this report may be shown on the home page. */
+    featured: v.optional(v.boolean()),
+  })
+    .index('by_status_and_queuedAt', ['status', 'queuedAt'])
+    .index('by_visitorId_and_active', ['visitorId', 'active'])
+    .index('by_featured_and_finishedAt', ['featured', 'finishedAt']),
+
+  results: defineTable({
+    runId: v.id('runs'),
+    platform,
+    line: v.number(),
+    outcome,
+    reason: v.string(),
+    shot: v.optional(v.id('_storage')),
+  }).index('by_runId', ['runId']),
+
+  /** Run counters for the caps: key is "total" or "day:YYYY-MM-DD". */
+  counters: defineTable({ key: v.string(), count: v.number() }).index('by_key', ['key']),
+
+  boardEntries: defineTable({
+    name: v.string(),
+    url: v.string(),
+    sidewaysPx: v.number(),
+    smallTargets: v.number(),
+    measuredAt: v.number(),
+    /** False until a person has checked the faults by hand. Only published entries are shown. */
+    published: v.boolean(),
+  })
+    .index('by_url', ['url'])
+    .index('by_published', ['published']),
+})

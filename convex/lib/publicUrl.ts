@@ -1,6 +1,6 @@
 // Which links a visitor may submit: public https addresses only.
 // No Node imports, so the same rule can run in the browser, in Convex and in scripts.
-// Limit: a public name whose DNS record points at a private address is not caught here.
+// A public name whose DNS record points at a private address is caught by lib/preflight.ts, not here.
 
 export type UrlCheck = { ok: true; url: string } | { ok: false; reason: string }
 
@@ -37,6 +37,12 @@ function isNonPublicIPv6(address: string): boolean {
   if (head < 0x2000 || head > 0x3fff) return true
   if (head === 0x2002) return true
   return head === 0x2001 && (second === '' || second === '0' || second === 'db8')
+}
+
+/** True when an address that a name resolved to is public. */
+export function isPublicAddress(address: string): boolean {
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(address)) return !isNonPublicIPv4(address)
+  return address.includes(':') && !isNonPublicIPv6(address.toLowerCase())
 }
 
 export function checkPublicUrl(input: string): UrlCheck {

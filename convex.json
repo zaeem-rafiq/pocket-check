@@ -2,7 +2,8 @@
   "node": {
     "nodeVersion": "24",
     "externalPackages": [
-      "@revyl/verify"
+      "@revyl/verify",
+      "playwright-core"
     ]
   }
 }

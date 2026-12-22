@@ -67,3 +67,29 @@ describe('phone runner sequence (fake only)', () => {
     expect(calls).toEqual([])
   })
 })
+
+describe('phone runner progress and time budget (fake only)', () => {
+  it('reports each step and takes a picture after it', async () => {
+    const { runner } = createFakeRunner()
+    const seen: string[] = []
+    await runner.run({ ...request, lines: ['one'] }, undefined, {
+      onOpen: (code) => void seen.push(`opened ${code}`),
+      onPhase: (line, phase) => void seen.push(`${phase} ${line}`),
+      onScreen: () => void seen.push('picture'),
+    })
+    expect(seen).toEqual(['opened null', 'opening 0', 'picture', 'trying 0', 'picture', 'checking 0'])
+  })
+
+  it('starts no line once the time is up, and still closes', async () => {
+    const { runner, calls } = createFakeRunner()
+    const report = await runner.run(request, undefined, { deadline: 1_000, now: () => 0 })
+    expect(report.lines.map((line) => line.errorCode)).toEqual(['OUT_OF_TIME', 'OUT_OF_TIME', 'OUT_OF_TIME'])
+    expect(calls).toEqual(['open ios https://example.com/', 'close'])
+  })
+
+  it('looks without judging, and closes', async () => {
+    const { runner, calls } = createFakeRunner()
+    expect(await runner.look(request, { onScreen: () => undefined })).toEqual({ opened: true, closeError: null })
+    expect(calls).toEqual(['open ios https://example.com/', URL_OPENED, 'screenshot', 'close'])
+  })
+})
