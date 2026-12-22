@@ -1,10 +1,17 @@
-// Placeholder start page. The approved screens in designs/screens.html are ported in a later phase.
+import { Nav } from './components/Frame.tsx'
+import { Board } from './pages/Board.tsx'
+import { Home } from './pages/Home.tsx'
+import { Run } from './pages/Run.tsx'
+import { usePath } from './router.ts'
+
 function App() {
+  const path = usePath()
+  const report = /^\/r\/([^/]+)\/?$/.exec(path)
   return (
-    <main>
-      <h1>Pocket Check</h1>
-      <p>Not ready yet. You will soon be able to check your app on a cloud iPhone and a cloud Android.</p>
-    </main>
+    <div className="app">
+      <Nav />
+      {report ? <Run key={report[1]} id={report[1]!} /> : /^\/board\/?$/.test(path) ? <Board /> : <Home />}
+    </div>
   )
 }
 

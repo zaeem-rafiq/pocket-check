@@ -2,7 +2,7 @@
 
 Paste your app's link, write three things that must work, and watch a cloud iPhone and Android phone test them.
 
-Status: the owner approved the brief and the screens on 2026-12-21. The build is in progress. The public repository and the public link still wait for the owner's approval, so nothing is pushed or deployed.
+Status: the owner approved the brief and the screens on 2026-12-21. The app is built and runs locally; no real phone-service run from the app has happened yet, and nothing is deployed to production. The public repository and the public link still wait for the owner's approval, so nothing is pushed or deployed.
 
 ## Hackathon
 
@@ -45,7 +45,8 @@ Read from https://buildbreak.sh, https://buildbreak.sh/llms-full.txt and https:/
 
 - Convex (backend, `convex/`), Vite, React and TypeScript (`src/`), plain CSS. Vitest, fast-check, Playwright, ESLint and Oxlint.
 - `convex/lib/` holds the public-link rule and the thin layer over Revyl (`phoneRunner.ts`, `revylRunner.ts`, `fakeRunner.ts`). Code tested only with the fake is not verified against Revyl.
-- Foundation only: no screens or backend functions are built.
+- Screens: `src/`. Backend: `convex/` (`runs.ts` queue and caps, `runActions.ts` the run, `board.ts`). Limits: `convex/lib/config.ts`. Layout fault definitions: `convex/lib/layout.ts`.
+- Browser tests run with a stand-in server (`npm run dev -- --mode e2e`, `src/testing/`). They prove the screens, not Convex or Revyl. `SHOTS=1 npx playwright test widths` saves `docs/screenshots/`.
 
 ## Commands
 
