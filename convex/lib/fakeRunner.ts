@@ -31,7 +31,7 @@ export function createFakeRunner(script: FakeScript = {}) {
         calls.push(`openUrl ${link}`)
       },
       async instruction(text) {
-        if (text === PREPARE_BROWSER) {
+        if (text.startsWith(PREPARE_BROWSER)) {
           calls.push('prepare')
           return
         }

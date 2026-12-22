@@ -109,7 +109,8 @@ export function instructionFor(line: string): string {
 
 export const PREPARE_BROWSER =
   'Get the browser ready. If a welcome, sign-in, notification or set-up screen covers the browser, dismiss it without signing in. ' +
-  'Finish as soon as a web page is showing in the browser. Do not tap anything on the web page itself.'
+  'If the browser then shows its start page and not a website, type the address given below into the address bar and go to it. ' +
+  'Finish as soon as that website is showing. Do not tap anything on the website itself. Address: '
 
 const MIN_STEP_MS = 5_000
 const CALL_LIMIT_MS = 30_000
@@ -213,7 +214,7 @@ export function createRunner(openDevice: OpenDevice): PhoneRunner {
           try {
             await within(session.openUrl(checked.url))
             await settle?.()
-            await session.instruction(PREPARE_BROWSER, { timeout: Math.max(1, Math.min(INSTRUCTION_TIMEOUT_MS, left())) })
+            await session.instruction(PREPARE_BROWSER + checked.url, { timeout: Math.max(1, Math.min(INSTRUCTION_TIMEOUT_MS, left())) })
             if (onScreen) {
               const png = await picture(session)
               if (png) await onScreen(png)
