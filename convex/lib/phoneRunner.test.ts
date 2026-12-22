@@ -150,6 +150,8 @@ describe('phone runner step timeouts (fake only)', () => {
           onPhase: (_line, phase) => void (phase === 'trying' && atStart.push(deadline - clock)),
         })
         expect(report.lines.map((line) => line.errorCode)).not.toContain('INVALID_ARGUMENT')
+        // A refused timeout on the browser-ready step would surface as lines that were never tried.
+        expect(report.lines.map((line) => line.errorCode)).not.toContain('NOT_TRIED')
         const instructions = timeouts.filter((one) => one.step === 'instruction')
         instructions.forEach((one, i) => expect(one.ms).toBeLessThanOrEqual(atStart[i]! - reserve))
       }),
