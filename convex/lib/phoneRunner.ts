@@ -107,6 +107,10 @@ export function instructionFor(line: string): string {
   ].join(' ')
 }
 
+export const PREPARE_BROWSER =
+  'Get the browser ready. If a welcome, sign-in, notification or set-up screen covers the browser, dismiss it without signing in. ' +
+  'Finish as soon as a web page is showing in the browser. Do not tap anything on the web page itself.'
+
 const MIN_STEP_MS = 5_000
 const CALL_LIMIT_MS = 30_000
 
@@ -203,6 +207,21 @@ export function createRunner(openDevice: OpenDevice): PhoneRunner {
         await options.onOpen?.(null)
         // After one testing-side error the session's state is unknown, so no later verdict is trusted.
         let broken = false
+        // A fresh cloud phone opens its browser on a welcome screen or a start page. The first real
+        // run judged those screens instead of the visitor's page, so the browser is made ready first.
+        if (wanted.length > 0 && left() >= MIN_STEP_MS) {
+          try {
+            await within(session.openUrl(checked.url))
+            await settle?.()
+            await session.instruction(PREPARE_BROWSER, { timeout: Math.max(1, Math.min(INSTRUCTION_TIMEOUT_MS, left())) })
+            if (onScreen) {
+              const png = await picture(session)
+              if (png) await onScreen(png)
+            }
+          } catch (error) {
+            if (errorCode(error) !== 'TIMEOUT' && !APP_FAILURE_CODES.has(errorCode(error))) broken = true
+          }
+        }
         for (const [index, line] of wanted.entries()) {
           if (broken) {
             await record(untested(index, 'Not tried, because an earlier line could not be tested.', 'NOT_TRIED'))

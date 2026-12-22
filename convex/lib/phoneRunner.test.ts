@@ -11,7 +11,7 @@ describe('phone runner sequence (fake only)', () => {
     const { runner, calls } = createFakeRunner()
     const seen: number[] = []
     const report = await runner.run(request, (line) => void seen.push(line.index))
-    expect(calls).toEqual(['open ios https://example.com/', ...LINE_STEPS, ...LINE_STEPS, ...LINE_STEPS, 'close'])
+    expect(calls).toEqual(['open ios https://example.com/', URL_OPENED, 'prepare', ...LINE_STEPS, ...LINE_STEPS, ...LINE_STEPS, 'close'])
     expect(report.lines.map((line) => line.outcome)).toEqual(['passed', 'passed', 'passed'])
     expect(report.lines[0]?.screenshot).toBeInstanceOf(Uint8Array)
     expect(seen).toEqual([0, 1, 2])
@@ -85,7 +85,7 @@ describe('phone runner progress and time budget (fake only)', () => {
       onPhase: (line, phase) => void seen.push(`${phase} ${line}`),
       onScreen: () => void seen.push('picture'),
     })
-    expect(seen).toEqual(['opened null', 'opening 0', 'picture', 'trying 0', 'picture', 'checking 0'])
+    expect(seen).toEqual(['opened null', 'picture', 'opening 0', 'picture', 'trying 0', 'picture', 'checking 0'])
   })
 
   it('starts no line once the time is up, and still closes', async () => {

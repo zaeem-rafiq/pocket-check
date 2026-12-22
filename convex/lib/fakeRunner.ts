@@ -1,6 +1,6 @@
 // A deterministic stand-in for Revyl, for tests. It records every call in order.
 // It proves only our own step sequence. NOT VERIFIED AGAINST REVYL.
-import { createRunner, type OpenDevice } from './phoneRunner.ts'
+import { createRunner, PREPARE_BROWSER, type OpenDevice } from './phoneRunner.ts'
 
 export type FakeLine = 'pass' | 'false' | 'cannot_do' | 'no_verdict' | 'session_lost' | 'too_slow'
 
@@ -31,6 +31,10 @@ export function createFakeRunner(script: FakeScript = {}) {
         calls.push(`openUrl ${link}`)
       },
       async instruction(text) {
+        if (text === PREPARE_BROWSER) {
+          calls.push('prepare')
+          return
+        }
         const line = Object.keys(script.lines ?? {}).find((key) => text.includes(`"${key}"`))
         current = (line && script.lines?.[line]) || 'pass'
         calls.push('instruction')
