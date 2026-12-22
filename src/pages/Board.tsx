@@ -64,7 +64,6 @@ function Entries({ rows }: { rows: BoardRow[] }) {
                   {hostOf(row.url)} · {day(row.measuredAt)}
                 </small>
               </a>
-              <span className="x x1">sideways {row.sidewaysPx} px</span>
             </li>
           )
         })}
