@@ -37,6 +37,13 @@ test('explains why a link is refused', async ({ page }) => {
   await expect(page.getByText("Today's test runs are used up.")).toBeVisible()
   await expect(page.getByText('Saved reports stay visible.')).toBeVisible()
 
+  const first = page.getByRole('textbox', { name: 'Must work, line 1' })
+  await first.fill('The {{name}} appears')
+  await urlBox(page).fill('https://my-app.example')
+  await submit(page).click()
+  await expect(page.getByText('A line cannot contain {{ or }}.')).toBeVisible()
+  await first.fill('')
+
   await urlBox(page).fill('https://noanswer.example')
   await submit(page).click()
   await expect(page.getByText('The site did not answer within 20 seconds.')).toBeVisible()

@@ -1,6 +1,7 @@
 // The stand-in server for the browser tests. It proves what the pages show for a given server state,
 // and nothing about Convex or Revyl. A report's id picks its state; ?board= and ?featured= pick the rest.
 import { useSyncExternalStore } from 'react'
+import { cleanLines } from '../../convex/lib/lines.ts'
 import type { Backend, RunView } from '../data/backend.ts'
 import { SAMPLE_BOARD, sampleRun, type SampleName } from './samples.ts'
 
@@ -53,6 +54,9 @@ export const fakeBackend: Backend = {
   useOffline: () => query('board') === 'error',
   start: async (args) => {
     const given = { url: args.url, lines: args.lines }
+    // The same line rule as the server, with the server's own message.
+    const checked = cleanLines(args.lines)
+    if (!checked.ok) return { ok: false, reason: checked.reason, runId: null }
     if (args.url.includes('already')) return { ok: false, reason: 'You already have a run in progress.', runId: 'live' }
     if (args.url.includes('capped')) {
       return { ok: false, reason: "Today's test runs are used up. Try again tomorrow. Saved reports stay visible.", runId: null }

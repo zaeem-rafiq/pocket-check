@@ -16,10 +16,9 @@ export const measureLinks = internalAction({
     const [entry, ...rest] = entries
     if (!entry) return
     if (!process.env.REVYL_API_KEY) throw new Error('REVYL_API_KEY is not set, so nothing was measured.')
-    const address = await checkAddress(entry.url, async (host) =>
-      (await dnsLookup(host, { all: true })).map((found) => found.address),
-    )
-    const result = address.ok ? await measureSite(() => openWebSession(entry.url)) : address
+    const lookup = async (host: string) => (await dnsLookup(host, { all: true })).map((found) => found.address)
+    const address = await checkAddress(entry.url, lookup)
+    const result = address.ok ? await measureSite(() => openWebSession(entry.url), lookup) : address
     // A link that could not be measured gets no entry, so the board never shows a guess.
     if (result.ok && 'sidewaysPx' in result) {
       const { sidewaysPx, smallTargets } = result

@@ -7,7 +7,7 @@ import { internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import { internalAction, type ActionCtx } from './_generated/server'
 import { RUN_BUDGET_MS } from './lib/config.ts'
-import type { LineResult, RunOptions } from './lib/phoneRunner.ts'
+import { within, type LineResult, type RunOptions } from './lib/phoneRunner.ts'
 import { checkAddress, checkSite, type FetchHead, type Lookup } from './lib/preflight.ts'
 import { openWebSession, revylRunner } from './lib/revylRunner.ts'
 import { measureSite } from './lib/webLayout.ts'
@@ -45,7 +45,7 @@ async function store(ctx: ActionCtx, png: Uint8Array): Promise<Id<'_storage'>> {
   return await ctx.storage.store(new Blob([new Uint8Array(png)], { type: 'image/png' }))
 }
 
-/** Runs one phone. Returns true when its session opened, so the run used some of the allowance. */
+/** Runs one phone. */
 async function runPhone(
   ctx: ActionCtx,
   runId: Id<'runs'>,
@@ -53,7 +53,7 @@ async function runPhone(
   url: string,
   lines: string[],
   deadline: number,
-): Promise<boolean> {
+): Promise<void> {
   let opened = false
   const update = async (patch: {
     state?: 'running' | 'done' | 'did_not_start'
@@ -95,7 +95,6 @@ async function runPhone(
   } catch (error) {
     console.error(`${platform} run stopped: ${error instanceof Error ? error.name : 'unknown error'}`)
   }
-  return opened
 }
 
 export const execute = internalAction({
@@ -103,33 +102,31 @@ export const execute = internalAction({
   handler: async (ctx, { runId }) => {
     const run = await ctx.runQuery(internal.runs.forAction, { runId })
     if (run?.status !== 'running') return
-    let opened = false
     let message: string | null = null
+    const deadline = Date.now() + RUN_BUDGET_MS
     try {
-      const address = await checkAddress(run.url, lookup)
+      const address = await within(checkAddress(run.url, lookup))
       if (!process.env.REVYL_API_KEY) message = NO_KEY_MESSAGE
       else if (!address.ok) message = address.reason
-      else {
-        const deadline = Date.now() + RUN_BUDGET_MS
+      // From here the run is counted for good: a session may have started even if it then failed.
+      else if (await ctx.runMutation(internal.runs.requestSessions, { runId })) {
         const measure = async () => {
-          const result = await measureSite(() => openWebSession(run.url))
+          const result = await measureSite(() => openWebSession(run.url), lookup)
           await ctx.runMutation(internal.runs.layoutResult, {
             runId,
             layout: result.ok
               ? { state: 'measured', sidewaysPx: result.sidewaysPx, smallTargets: result.smallTargets }
               : { state: 'could_not_test', reason: result.reason },
           })
-          return result.ok
         }
-        const done = await Promise.allSettled([
+        await Promise.allSettled([
           runPhone(ctx, runId, 'ios', run.url, run.lines, deadline),
           runPhone(ctx, runId, 'android', run.url, run.lines, deadline),
           measure(),
         ])
-        opened = done.some((one) => one.status === 'fulfilled' && one.value)
       }
     } finally {
-      await ctx.runMutation(internal.runs.finalize, { runId, opened, message })
+      await ctx.runMutation(internal.runs.finalize, { runId, message })
     }
   },
 })

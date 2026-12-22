@@ -42,6 +42,12 @@ export default defineSchema({
     active: v.boolean(),
     /** The day whose cap this run was counted in, or absent when it no longer counts. */
     countedDay: v.optional(v.string()),
+    /** Set when the run also used one of that day's reserve places. */
+    reserveDay: v.optional(v.string()),
+    /** The visitor's attempt that this run came from. */
+    attemptId: v.optional(v.id('attempts')),
+    /** True once a Revyl session was asked for. Such a run is never refunded. */
+    revylRequested: v.optional(v.boolean()),
     message: v.optional(v.string()),
     queuedAt: v.optional(v.number()),
     startedAt: v.optional(v.number()),
@@ -64,7 +70,18 @@ export default defineSchema({
     shot: v.optional(v.id('_storage')),
   }).index('by_runId', ['runId']),
 
-  /** Run counters for the caps: key is "total" or "day:YYYY-MM-DD". */
+  /** One press of the button, for the limits per internet address. Deleted after two days. */
+  attempts: defineTable({
+    /** A salted hash of the address. The address itself is never stored. */
+    address: v.string(),
+    at: v.number(),
+    /** The day this attempt's run was counted in, or absent when it was not counted. */
+    countedDay: v.optional(v.string()),
+  })
+    .index('by_address_and_at', ['address', 'at'])
+    .index('by_at', ['at']),
+
+  /** Run counters for the caps: key is "total", "day:YYYY-MM-DD" or "reserve:YYYY-MM-DD". */
   counters: defineTable({ key: v.string(), count: v.number() }).index('by_key', ['key']),
 
   boardEntries: defineTable({

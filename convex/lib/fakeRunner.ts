@@ -23,6 +23,13 @@ class FakeVerifyError extends Error {
 export function createFakeRunner(script: FakeScript = {}) {
   const calls: string[] = []
   let current: FakeLine = 'pass'
+  const timeouts: { step: 'prepare' | 'instruction' | 'validation'; ms: number }[] = []
+  /** Refuses what the SDK refuses: a step timeout under 1000 ms, or one that is not a whole number. */
+  const limit = (step: (typeof timeouts)[number]['step'], ms: number | undefined) => {
+    if (ms === undefined) return
+    if (!Number.isInteger(ms) || ms < 1_000) throw new FakeVerifyError('INVALID_ARGUMENT')
+    timeouts.push({ step, ms })
+  }
   const openDevice: OpenDevice = async (platform, url) => {
     calls.push(`open ${platform} ${url}`)
     if (script.openErrorCode) throw new FakeVerifyError(script.openErrorCode)
@@ -30,7 +37,8 @@ export function createFakeRunner(script: FakeScript = {}) {
       async openUrl(link) {
         calls.push(`openUrl ${link}`)
       },
-      async instruction(text) {
+      async instruction(text, options) {
+        limit(text.startsWith(PREPARE_BROWSER) ? 'prepare' : 'instruction', options?.timeout)
         if (text.startsWith(PREPARE_BROWSER)) {
           calls.push('prepare')
           return
@@ -42,7 +50,8 @@ export function createFakeRunner(script: FakeScript = {}) {
         if (current === 'session_lost') throw new FakeVerifyError('SESSION_ENDED')
         if (current === 'too_slow' || current === 'too_slow_but_true') throw new FakeVerifyError('TIMEOUT')
       },
-      async validation() {
+      async validation(_text, options) {
+        limit('validation', options.timeout)
         calls.push('validation')
         if (current === 'no_verdict') throw new FakeVerifyError('STEP_FAILED')
         return { passed: current === 'pass' || current === 'too_slow_but_true', reason: `fake verdict: ${current}` }
@@ -58,5 +67,5 @@ export function createFakeRunner(script: FakeScript = {}) {
       },
     }
   }
-  return { runner: createRunner(openDevice), calls }
+  return { runner: createRunner(openDevice), calls, timeouts }
 }

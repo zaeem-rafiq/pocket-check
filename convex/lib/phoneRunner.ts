@@ -3,7 +3,14 @@
 // (fakeRunner.ts) share the same step sequence.
 // NOT VERIFIED AGAINST REVYL: the sequence is shaped after docs/sponsors/revyl/verify.md and has
 // only been exercised with the fake.
-import { INSTRUCTION_TIMEOUT_MS, VALIDATION_TIMEOUT_MS } from './config.ts'
+import {
+  CALL_LIMIT_MS,
+  INSTRUCTION_TIMEOUT_MS,
+  MIN_STEP_MS,
+  STEP_MARGIN_MS,
+  VALIDATION_TIMEOUT_MS,
+} from './config.ts'
+import { forAgent } from './lines.ts'
 import { checkPublicUrl } from './publicUrl.ts'
 
 export type Platform = 'ios' | 'android' | 'web'
@@ -112,12 +119,11 @@ export function conclusion(reason: string, limit = 240): string {
   return text.trim().length <= limit ? text.trim() : `${text.trim().slice(0, limit - 1)}…`
 }
 
-// Time kept free for one step: below this, the line is not started.
 /** What the agent is asked to do before a line is judged. Lines that only describe the screen need no action. */
 export function instructionFor(line: string): string {
   return [
     'A web page is open in the browser. Someone wants to check this statement about it:',
-    `"${line}"`,
+    `"${forAgent(line)}"`,
     'If the statement is about something that is already on the screen, do nothing and finish now.',
     'Otherwise do only the taps, typing or scrolling the statement itself describes, in at most 4 actions, then finish.',
     'Stay on this website. Do not judge whether the statement is true.',
@@ -129,11 +135,16 @@ export const PREPARE_BROWSER =
   'If the browser then shows its start page and not a website, type the address given below into the address bar and go to it. ' +
   'Finish as soon as that website is showing. Do not tap anything on the website itself. Address: '
 
-const MIN_STEP_MS = 5_000
-const CALL_LIMIT_MS = 30_000
+/** A step is started only when there is time for its instruction and for the judgment after it. */
+const LINE_MIN_MS = VALIDATION_TIMEOUT_MS + STEP_MARGIN_MS + MIN_STEP_MS
+const NO_TIME = 'Not tried, because the run ran out of time.'
+/** Revyl refuses a step timeout under this, or one that is not a whole number. */
+const SDK_MIN_TIMEOUT_MS = 1_000
+
+const outOfTime = () => Object.assign(new Error(NO_TIME), { code: 'OUT_OF_TIME' })
 
 /** Bounds calls that have no timeout of their own, so one that hangs cannot eat the run. */
-async function within<T>(work: Promise<T>, ms = CALL_LIMIT_MS): Promise<T> {
+export async function within<T>(work: Promise<T>, ms = CALL_LIMIT_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const limit = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(Object.assign(new Error('The step took too long.'), { code: 'TIMEOUT' })), ms)
@@ -193,6 +204,9 @@ export function createRunner(openDevice: OpenDevice): PhoneRunner {
     async run({ platform, url, lines }, onLine, options = {}) {
       const { onPhase, onScreen, deadline = Infinity, now = Date.now, settle } = options
       const left = () => deadline - now()
+      // Keeps the judgment's time free. Below MIN_STEP_MS, no instruction is started.
+      const instructionTime = () =>
+        Math.floor(Math.min(INSTRUCTION_TIMEOUT_MS, left() - VALIDATION_TIMEOUT_MS - STEP_MARGIN_MS))
       const checked = checkPublicUrl(url)
       if (!checked.ok) throw new Error(checked.reason)
       const wanted = lines.map((line) => line.trim())
@@ -227,11 +241,12 @@ export function createRunner(openDevice: OpenDevice): PhoneRunner {
         let broken = false
         // A fresh cloud phone opens its browser on a welcome screen or a start page. The first real
         // run judged those screens instead of the visitor's page, so the browser is made ready first.
-        if (wanted.length > 0 && left() >= MIN_STEP_MS) {
+        if (wanted.length > 0 && left() >= LINE_MIN_MS) {
           try {
             await within(session.openUrl(checked.url))
             await settle?.()
-            await session.instruction(PREPARE_BROWSER + checked.url, { timeout: Math.max(1, Math.min(INSTRUCTION_TIMEOUT_MS, left())) })
+            const timeout = instructionTime()
+            if (timeout >= MIN_STEP_MS) await session.instruction(PREPARE_BROWSER + checked.url, { timeout })
             if (onScreen) {
               const png = await picture(session)
               if (png) await onScreen(png)
@@ -245,8 +260,8 @@ export function createRunner(openDevice: OpenDevice): PhoneRunner {
             await record(untested(index, 'Not tried, because an earlier line could not be tested.', 'NOT_TRIED'))
             continue
           }
-          if (left() < MIN_STEP_MS) {
-            await record(untested(index, 'Not tried, because the run ran out of time.', 'OUT_OF_TIME'))
+          if (left() < LINE_MIN_MS) {
+            await record(untested(index, NO_TIME, 'OUT_OF_TIME'))
             continue
           }
           const result = untested(index, '', 'UNKNOWN')
@@ -262,22 +277,25 @@ export function createRunner(openDevice: OpenDevice): PhoneRunner {
             await within(session.openUrl(checked.url))
             await settle?.()
             await show()
+            // Opening can take long enough that there is no longer time for both steps.
+            const timeout = instructionTime()
+            if (timeout < MIN_STEP_MS) throw outOfTime()
             await onPhase?.(index, 'trying')
             // A step that runs out of time does not end the line: the screen is still judged.
             let slow = false
             try {
-              await session.instruction(instructionFor(line), {
-                timeout: Math.max(1, Math.min(INSTRUCTION_TIMEOUT_MS, left())),
-              })
+              await session.instruction(instructionFor(line), { timeout })
             } catch (error) {
               if (errorCode(error) !== 'TIMEOUT') throw error
               slow = true
             }
             await show()
             await onPhase?.(index, 'checking')
-            const verdict = await session.validation(`This is true of the web page now: ${line}`, {
+            const judgeTime = Math.floor(Math.min(VALIDATION_TIMEOUT_MS, left()))
+            if (judgeTime < SDK_MIN_TIMEOUT_MS) throw outOfTime()
+            const verdict = await session.validation(`This is true of the web page now: ${forAgent(line)}`, {
               soft: true,
-              timeout: Math.max(1, Math.min(VALIDATION_TIMEOUT_MS, left())),
+              timeout: judgeTime,
             })
             if (slow && !verdict.passed) {
               // The agent never finished its actions, so a "not true" here would blame the visitor's app unfairly.
@@ -297,10 +315,11 @@ export function createRunner(openDevice: OpenDevice): PhoneRunner {
               result.reasoning = safeMessage(error)
               // A step that ran out of time says nothing about the session. Each line reopens the
               // link, so the next line still gets a fair try. Any other error ends the phone's run.
-              if (result.errorCode !== 'TIMEOUT') broken = true
+              if (result.errorCode !== 'TIMEOUT' && result.errorCode !== 'OUT_OF_TIME') broken = true
             }
           }
-          result.screenshot = await picture(session)
+          // Out of time means no further call to Revyl for this line.
+          if (result.errorCode !== 'OUT_OF_TIME') result.screenshot = await picture(session)
           await record(result)
         }
       } finally {

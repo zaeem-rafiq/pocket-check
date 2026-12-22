@@ -103,6 +103,13 @@ describe('the run action (fake runner)', () => {
     expect(fake.calls).not.toContain('instruction')
   })
 
+  it('counts a run whose sessions were asked for and never started', async () => {
+    fake.layout = { ok: false, reason: 'The Chrome browser did not start.' }
+    const { run, total } = await execute(['one'], { openErrorCode: 'SESSION_START_FAILED' })
+    expect(run.status).toBe('did_not_finish')
+    expect(total).toBe(1)
+  })
+
   it('ends as could not test when the key is not set, opens nothing and counts no run', async () => {
     vi.stubEnv('REVYL_API_KEY', '')
     fake.calls = []

@@ -4,8 +4,15 @@ import { convexTest } from 'convex-test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
-import { CAPS, STUCK_CHECK_MS, STUCK_RUN_MS } from './lib/config.ts'
-import { CAP_DAY_MESSAGE, CAP_TOTAL_MESSAGE, NOTHING_MESSAGE, STUCK_MESSAGE } from './runs.ts'
+import { ADDRESS_LIMITS, CAPS, STUCK_CHECK_MS, STUCK_RUN_MS } from './lib/config.ts'
+import {
+  ADDRESS_DAY_MESSAGE,
+  ADDRESS_HOUR_MESSAGE,
+  CAP_DAY_MESSAGE,
+  CAP_TOTAL_MESSAGE,
+  NOTHING_MESSAGE,
+  STUCK_MESSAGE,
+} from './runs.ts'
 import schema from './schema.ts'
 import { modules } from './test.setup.ts'
 
@@ -19,13 +26,15 @@ const lines = ['The pricing page opens', 'Adding an item works']
 const setup = () => convexTest(schema, modules)
 type T = ReturnType<typeof setup>
 
-async function submit(t: T, visitor: string, url = 'https://example.com') {
-  return await t.mutation(api.runs.start, { url, lines, visitorId: `visitor-${visitor}` })
+/** Each visitor name has its own internet address, unless a test gives one. */
+const from = (t: T, ip: string) => t.withRequestMetadata({ ip })
+async function submit(t: T, visitor: string, url = 'https://example.com', ip = `address of ${visitor}`) {
+  return await from(t, ip).mutation(api.runs.start, { url, lines, visitorId: `visitor-${visitor}` })
 }
 
 /** Submits and passes the link check, so the run joins the queue. */
-async function accepted(t: T, visitor: string): Promise<Id<'runs'>> {
-  const started = await submit(t, visitor)
+async function accepted(t: T, visitor: string, ip?: string): Promise<Id<'runs'>> {
+  const started = await submit(t, visitor, undefined, ip)
   if (!started.ok) throw new Error(started.reason)
   vi.advanceTimersByTime(0)
   await t.mutation(internal.runs.precheckDone, { runId: started.runId, reason: null })
@@ -33,8 +42,14 @@ async function accepted(t: T, visitor: string): Promise<Id<'runs'>> {
 }
 
 const get = (t: T, id: string) => t.query(api.runs.get, { id })
-const end = (t: T, runId: Id<'runs'>, opened = true, message: string | null = null) =>
-  t.mutation(internal.runs.finalize, { runId, opened, message })
+/** Ends a run. With `asked`, a Revyl session was requested first, as the run action does. */
+const end = async (t: T, runId: Id<'runs'>, asked = true, message: string | null = null) => {
+  if (asked) await t.mutation(internal.runs.requestSessions, { runId })
+  await t.mutation(internal.runs.finalize, { runId, message })
+}
+const count = (t: T, key: string) =>
+  t.run(async (ctx) => (await ctx.db.query('counters').withIndex('by_key', (q) => q.eq('key', key)).unique())?.count ?? 0)
+const attempts = (t: T) => t.run((ctx) => ctx.db.query('attempts').take(100))
 const counts = (t: T) => t.run(async (ctx) => (await ctx.db.query('counters').take(10)).map((row) => row.count))
 
 describe('accepting a run', () => {
@@ -128,10 +143,145 @@ describe('caps', () => {
     expect(await submit(t, 'a')).toMatchObject({ ok: false, reason: CAP_TOTAL_MESSAGE })
   })
 
-  it('gives the place back when a run opened nothing', async () => {
+  it('gives the place back when a run asked Revyl for nothing', async () => {
     const t = setup()
     await end(t, await accepted(t, 'a'), false, 'no key')
     expect(await counts(t)).toEqual([0, 0])
+  })
+})
+
+describe('limits per internet address', () => {
+  it('counts at most 2 runs an address a day, whatever the visitor id says', async () => {
+    const t = setup()
+    for (const visitor of ['a', 'b']) await end(t, await accepted(t, visitor, '203.0.113.7'))
+    expect(await submit(t, 'c', undefined, '203.0.113.7')).toMatchObject({ ok: false, reason: ADDRESS_DAY_MESSAGE })
+    expect((await submit(t, 'd', undefined, '203.0.113.8')).ok).toBe(true)
+    vi.setSystemTime(new Date('2026-12-23T10:00:00Z'))
+    expect((await submit(t, 'c', undefined, '203.0.113.7')).ok).toBe(true)
+  })
+
+  it('does not hold a refunded run against the day', async () => {
+    const t = setup()
+    for (const visitor of ['a', 'b']) await end(t, await accepted(t, visitor, '203.0.113.7'), false, 'no key')
+    expect((await submit(t, 'c', undefined, '203.0.113.7')).ok).toBe(true)
+  })
+
+  it('allows 6 attempts an hour, counting refused and refunded ones, and records none after that', async () => {
+    const t = setup()
+    const ip = '203.0.113.7'
+    expect((await submit(t, 'a', 'http://example.com', ip)).ok).toBe(false)
+    for (let i = 1; i < ADDRESS_LIMITS.attemptsPerHour; i++) {
+      const started = await submit(t, `v${i}`, undefined, ip)
+      await t.mutation(internal.runs.precheckDone, { runId: started.runId as Id<'runs'>, reason: 'no answer' })
+    }
+    for (let i = 0; i < 3; i++) {
+      expect(await submit(t, 'late', undefined, ip)).toMatchObject({ ok: false, reason: ADDRESS_HOUR_MESSAGE })
+    }
+    expect(await attempts(t)).toHaveLength(ADDRESS_LIMITS.attemptsPerHour)
+    expect(await count(t, 'total')).toBe(0)
+    vi.advanceTimersByTime(60 * 60_000 + 1)
+    expect((await submit(t, 'late', undefined, ip)).ok).toBe(true)
+  })
+
+  it('limits calls that carry no address as one shared visitor', async () => {
+    const t = setup()
+    const send = (visitor: string) =>
+      t.mutation(api.runs.start, { url: 'https://example.com', lines, visitorId: `visitor-${visitor}` })
+    for (const visitor of ['a', 'b']) expect((await send(visitor)).ok).toBe(true)
+    expect(await send('c')).toMatchObject({ ok: false, reason: ADDRESS_DAY_MESSAGE })
+  })
+
+  it('stores a hash and never the address, and forgets it after 2 days', async () => {
+    const t = setup()
+    await submit(t, 'a', undefined, '203.0.113.7')
+    const rows = await attempts(t)
+    expect(rows[0]?.address).toMatch(/^[0-9a-f]{64}$/)
+    expect(JSON.stringify(rows)).not.toContain('203.0.113.7')
+    vi.advanceTimersByTime(ADDRESS_LIMITS.keepMs - 1000)
+    await t.mutation(internal.runs.forgetAddresses, {})
+    expect(await attempts(t)).toHaveLength(1)
+    vi.advanceTimersByTime(2000)
+    await t.mutation(internal.runs.forgetAddresses, {})
+    expect(await attempts(t)).toEqual([])
+  })
+})
+
+describe('the reserve for judges', () => {
+  const used = (t: T, total: number) => t.run((ctx) => ctx.db.insert('counters', { key: 'total', count: total }))
+
+  it('gives out the last 20 runs at 5 a day', async () => {
+    const t = setup()
+    await used(t, CAPS.total - CAPS.reserve - 2)
+    // Two ordinary places are left, then five from the reserve.
+    for (let i = 0; i < 2 + CAPS.reservePerDay; i++) await end(t, await accepted(t, `v${i}`))
+    expect(await submit(t, 'late')).toMatchObject({ ok: false, reason: CAP_DAY_MESSAGE })
+    vi.setSystemTime(new Date('2026-12-23T10:00:00Z'))
+    expect((await submit(t, 'late')).ok).toBe(true)
+  })
+
+  it('gives a reserve place back when the run is refused before any Revyl call', async () => {
+    const t = setup()
+    await used(t, CAPS.total - CAPS.reserve)
+    const started = await submit(t, 'a')
+    expect(await count(t, 'reserve:2026-12-22')).toBe(1)
+    await t.mutation(internal.runs.precheckDone, { runId: started.runId as Id<'runs'>, reason: 'no answer' })
+    expect(await count(t, 'reserve:2026-12-22')).toBe(0)
+    expect(await count(t, 'total')).toBe(CAPS.total - CAPS.reserve)
+  })
+})
+
+describe('refunds', () => {
+  it('never refunds a run once a Revyl session was asked for, even when the reaper ends it', async () => {
+    const t = setup()
+    const runId = await accepted(t, 'a')
+    await t.mutation(internal.runs.requestSessions, { runId })
+    vi.advanceTimersByTime(STUCK_RUN_MS + 1000)
+    await t.mutation(internal.runs.reap, {})
+    expect(await count(t, 'total')).toBe(1)
+  })
+
+  it('starts no session for a run that already ended', async () => {
+    const t = setup()
+    const runId = await accepted(t, 'a')
+    await end(t, runId, false)
+    expect(await t.mutation(internal.runs.requestSessions, { runId })).toBe(false)
+  })
+})
+
+describe('pictures and removal', () => {
+  const picture = (t: T) => t.run((ctx) => ctx.storage.store(new Blob(['png'])))
+  const kept = async (t: T, id: Id<'_storage'>) => (await t.run((ctx) => ctx.storage.getUrl(id))) !== null
+
+  it('deletes a replaced picture, but keeps one that a verdict shows', async () => {
+    const t = setup()
+    const runId = await accepted(t, 'a')
+    const [first, second, third] = [await picture(t), await picture(t), await picture(t)]
+    await t.mutation(internal.runs.phoneUpdate, { runId, platform: 'ios', shot: first })
+    await t.mutation(internal.runs.phoneUpdate, { runId, platform: 'ios', shot: second })
+    expect(await kept(t, first)).toBe(false)
+    await t.mutation(internal.runs.lineResult, { runId, platform: 'ios', line: 0, outcome: 'passed', reason: 'ok', shot: third })
+    expect(await kept(t, second)).toBe(false)
+    const fourth = await picture(t)
+    await t.mutation(internal.runs.phoneUpdate, { runId, platform: 'ios', shot: fourth })
+    expect(await kept(t, third)).toBe(true)
+  })
+
+  it('removes a finished report with its verdicts and pictures, and leaves the others', async () => {
+    const t = setup()
+    const runId = await accepted(t, 'a')
+    const [shown, latest] = [await picture(t), await picture(t)]
+    await t.mutation(internal.runs.lineResult, { runId, platform: 'ios', line: 0, outcome: 'failed', reason: 'x', shot: shown })
+    await t.mutation(internal.runs.phoneUpdate, { runId, platform: 'android', shot: latest })
+    await expect(t.mutation(internal.runs.remove, { runId })).rejects.toThrow('still going')
+    await end(t, runId)
+    const other = await accepted(t, 'b')
+    await t.mutation(internal.runs.remove, { runId })
+    expect(await get(t, runId)).toBeNull()
+    expect(await kept(t, shown)).toBe(false)
+    expect(await kept(t, latest)).toBe(false)
+    expect((await get(t, other))?.status).toBe('running')
+    const left = await t.run((ctx) => ctx.db.query('results').take(20))
+    expect(left.filter((result) => result.runId === runId)).toEqual([])
   })
 })
 
