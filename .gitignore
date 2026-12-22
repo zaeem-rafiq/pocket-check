@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.env
+.env.*
+.verify/
+.DS_Store
+# Private planning and copied third-party docs
+docs/sponsors/
+docs/brief.md
+docs/demo-script.md
+docs/private-notes.md
+!.env.example
+*.local
+*.tsbuildinfo
+playwright-report/
+test-results/
+.convex/
+.revyl/
+# Measured account figures and session links from scripts/revyl-spike.mts
+docs/spike-results.md

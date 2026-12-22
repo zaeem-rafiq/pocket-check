@@ -1,0 +1,74 @@
+# Pocket Check
+
+Paste your app's link, write three things that must work, and watch a cloud iPhone and Android phone test them.
+
+Status: the owner approved the brief and the screens on 2026-12-21. The build is in progress. The public repository and the public link still wait for the owner's approval, so nothing is pushed or deployed.
+
+## Hackathon
+
+Read from https://buildbreak.sh, https://buildbreak.sh/llms-full.txt and https://buildbreak.sh/gallery on 2026-12-21.
+
+- **Event:** Build Break, a five-week virtual event by Convex. Skill: `.claude/skills/buildbreak/`.
+- **Deadline for Week 2:** Sunday, December 27, 2026 at 11:59 PM PT (Monday 1:59 AM Central). Weeks 3 and 4 close on the Sundays after it. Week 5 and the final deadline are Friday, January 15, 2027 at 5:00 PM PT. Recheck the event page at each midday check.
+- **Contest opened:** December 14, 2026 at 9:00 AM PT. The app must be new. No commit may predate it.
+- **Judging format:** from the submission (live URL, public GitHub repo, build log). No table judging.
+- **Judging criteria, word for word:** "Judges and agents look at each repo and project to confirm the app uses the Build Break partner stack." The event publishes no weights and no other criteria.
+- **Bonuses:** none listed.
+- **Binding rules:** use Convex and at least one partner. Live URL and public GitHub repo. One submission per person or team per week. Teams of two at most. The same app may enter a later week. A weekly winner cannot win another weekly prize with the same app. Age 18 or older.
+- **Recommended, not required:** a committed `hackathon.md` build log, kept by the buildbreak skill.
+- **Winners announced:** Friday, January 22, 2027.
+- **Midday check:** 12:00 PM Central each day.
+- **Private planning notes:** `docs/private-notes.md`, `docs/brief.md` and `docs/demo-script.md` hold the build brief, the closest entries and the fallback idea. Git ignores them, and so it ignores the copied Revyl pages in `docs/sponsors/`.
+- **Change cutoff:** Wednesday, December 23, 2026 at 9:00 PM Central. After it the idea is frozen and the work is polish. A big change after it needs the owner's yes.
+
+## Partner tools
+
+- **Convex:** database, realtime queries, actions, file storage, crons, hosting.
+- **Revyl:** cloud iOS simulators, Android emulators and browsers through the Verify SDK (`@revyl/verify`). Docs saved in `docs/sponsors/revyl/`.
+- Revyl gives simulators and emulators, not physical phones. Never write "real phone" in the app or the submission.
+- Revyl's `cdp()` works on web sessions only. Code measures layout faults in a Revyl web session at the Mobile 390x844 viewport. On iOS and Android, Revyl's agent judges each line with `instruction()` and `validation()`, and the app shows `screenshot()` after each step.
+- Revyl embeds show registered app builds only, so the app has no live video of the phones.
+- Convex Node actions run Node 22, 24 or 26 and stop after 10 minutes. `@revyl/verify` needs Node 22.18 or later.
+- Revyl's MCP server and agent skills exist (`docs/sponsors/revyl/agents-mcp.md`, `agents-skills.md`). They are not installed. Installing either needs the owner's approval.
+
+## Rules for every session
+
+- Never commit a secret. `REVYL_API_KEY` and Convex keys live in Convex environment variables.
+- Mark only faults that code can measure. Check each published fault by hand before it appears on the gallery board.
+- The gallery board uses the Chrome measurement only, for the 64 entries. It uses no phone runs and no partner sites. The owner chose this on 2026-12-21.
+- Close every Revyl session after a failure or a timeout. Copy each screenshot into Convex storage.
+- Accept public https links only, and block private addresses. Limit runs on the server, and hold back minutes for judges.
+- Show a Revyl failure as "could not test", apart from pass and fail.
+- The owner approves: the public repository, the public link, any spending, and the submission.
+
+## Building blocks
+
+- Convex (backend, `convex/`), Vite, React and TypeScript (`src/`), plain CSS. Vitest, fast-check, Playwright, ESLint and Oxlint.
+- `convex/lib/` holds the public-link rule and the thin layer over Revyl (`phoneRunner.ts`, `revylRunner.ts`, `fakeRunner.ts`). Code tested only with the fake is not verified against Revyl.
+- Foundation only: no screens or backend functions are built.
+
+## Commands
+
+- `./check`: secret scan, feature-map checker, lint, types, unit tests, build, browser test. It must pass before any task is done.
+- `npm run dev`: the start page on port 5173.
+- `node scripts/revyl-spike.mts --dry-run`: prints the plan of the Revyl test. Without `--dry-run`, and with a key in `.env.revyl`, it opens cloud sessions that use up minutes.
+
+## Verification
+
+- `FEATURES.md` is the feature map. Change it in the same pull request as the feature.
+- Every pull request fills `.github/pull_request_template.md`. `ce-code-review` runs before it is marked ready.
+- `docs/misses.md` records every bug found after work was reported done.
+- The full standard: `~/.claude/rules/verification.md`.
+
+## Where it runs
+
+- Production: not live. The plan is Convex hosting.
+- Previews: none set up.
+
+## Authorized workflow
+
+- Work on a task branch and commit verified units.
+- There is no GitHub repository yet. The public repository, any push to it, the public link, any deploy, any spending and the submission need the owner's approval.
+- Secrets live in the Convex dashboard and in local files that git ignores. Never read, print, copy or edit them. List setting names in `.env.example`.
+- Lint: a type cast needs a `// SAFETY:` comment, and `as unknown as` and `object` inputs are refused.
+

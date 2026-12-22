@@ -1,0 +1,19 @@
+#!/bin/bash
+# Runs every check: the secret scan, the feature map, lint, types, unit tests, build,
+# and the browser test. Exits non-zero as soon as any check fails.
+set -euo pipefail
+cd "$(dirname "$0")"
+# Secret scan (gitleaks): saved history, staged edits, unsaved edits, and new files.
+if git rev-parse -q --verify HEAD >/dev/null; then
+  gitleaks git -v --no-banner --redact --log-level warn .
+fi
+gitleaks git -v --pre-commit --staged --no-banner --redact --log-level warn .
+gitleaks git -v --pre-commit --no-banner --redact --log-level warn .
+git ls-files --others --exclude-standard -z | xargs -0 -r -n1 gitleaks dir -v --no-banner --redact --log-level warn --
+scripts/check-features --self-test
+scripts/check-features playwright.config.ts
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run e2e
