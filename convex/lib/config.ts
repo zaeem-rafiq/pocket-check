@@ -14,7 +14,7 @@ export const STUCK_RUN_MS = 11 * 60_000
 export const STUCK_CHECK_MS = 90_000
 
 export const OPEN_TIMEOUT_MS = 120_000
-export const INSTRUCTION_TIMEOUT_MS = 90_000
+export const INSTRUCTION_TIMEOUT_MS = 100_000
 export const VALIDATION_TIMEOUT_MS = 45_000
 /** How long the site has to answer the link check. */
 export const SITE_TIMEOUT_MS = 20_000

@@ -96,6 +96,17 @@ function failureReason(error: unknown): string {
 }
 
 // Time kept free for one step: below this, the line is not started.
+/** What the agent is asked to do before a line is judged. Lines that only describe the screen need no action. */
+export function instructionFor(line: string): string {
+  return [
+    'A web page is open in the browser. Someone wants to check this statement about it:',
+    `"${line}"`,
+    'If the statement is about something that is already on the screen, do nothing and finish now.',
+    'Otherwise do only the taps, typing or scrolling the statement itself describes, in at most 4 actions, then finish.',
+    'Stay on this website. Do not judge whether the statement is true.',
+  ].join(' ')
+}
+
 const MIN_STEP_MS = 5_000
 const CALL_LIMIT_MS = 30_000
 
@@ -215,7 +226,7 @@ export function createRunner(openDevice: OpenDevice): PhoneRunner {
             await settle?.()
             await show()
             await onPhase?.(index, 'trying')
-            await session.instruction(`On the open web page, do what is needed to check this: ${line}`, {
+            await session.instruction(instructionFor(line), {
               timeout: Math.max(1, Math.min(INSTRUCTION_TIMEOUT_MS, left())),
             })
             await show()
@@ -234,7 +245,9 @@ export function createRunner(openDevice: OpenDevice): PhoneRunner {
               result.reasoning = failureReason(error)
             } else {
               result.reasoning = safeMessage(error)
-              broken = true
+              // A step that ran out of time says nothing about the session. Each line reopens the
+              // link, so the next line still gets a fair try. Any other error ends the phone's run.
+              if (result.errorCode !== 'TIMEOUT') broken = true
             }
           }
           result.screenshot = await picture(session)

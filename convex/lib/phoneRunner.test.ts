@@ -32,6 +32,14 @@ describe('phone runner sequence (fake only)', () => {
     expect(calls.at(-1)).toBe('close')
   })
 
+  it('skips only the line whose step ran out of time, and still tries the next line', async () => {
+    const { runner, calls } = createFakeRunner({ lines: { one: 'too_slow' } })
+    const report = await runner.run(request)
+    expect(report.lines.map((line) => line.outcome)).toEqual(['could_not_test', 'passed', 'passed'])
+    expect(report.lines[0]?.errorCode).toBe('TIMEOUT')
+    expect(calls.at(-1)).toBe('close')
+  })
+
   it('reports every line as could not test when no session opens', async () => {
     const { runner, calls } = createFakeRunner({ openErrorCode: 'SESSION_START_FAILED' })
     const report = await runner.run(request)
