@@ -256,13 +256,25 @@ try {
   // Both phones are still open here, so this shows whether a browser counts against the limit.
   let web = await openTracked('web while both phones are open', webTarget)
   record(`- all three open at once: ${ios && android && web ? 'yes' : 'no, see the errors above'}`)
+  let falseChecked = false
   if (!web && !stopping) {
+    // Run the false check on a phone while one is still open, in case web never opens.
+    const phoneSession = ios ?? android
+    if (phoneSession) {
+      await falseValidation(phoneSession)
+      falseChecked = true
+    }
     await closeAll()
     web = await openTracked('web on its own', webTarget)
   }
-  const forFalseCheck = web ?? ios ?? android
-  if (web && !stopping) await measurePage(web)
-  if (forFalseCheck && !forFalseCheck.closed && !stopping) await falseValidation(forFalseCheck)
+  if (web && !stopping) {
+    await measurePage(web)
+    if (!falseChecked && !stopping) {
+      await falseValidation(web)
+      falseChecked = true
+    }
+  }
+  if (!falseChecked) record('- false validation: NOT RUN, no session was available.')
 } finally {
   await closeAll()
   if (!stopping) {
@@ -278,3 +290,5 @@ try {
   }
 }
 if (finishing) await finishing
+// Exit even if the SDK leaves a connection open: the hard cap timer is already cleared.
+process.exit(0)
