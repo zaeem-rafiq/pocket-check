@@ -1,0 +1,38 @@
+/* The demo shop's own look. Every rule starts with .ps, so Pocket Check's screens are not affected. */
+.ps { min-height: 100vh; background: #fbf3e4; color: #2e2418; font: 16px/1.5 Georgia, 'Times New Roman', serif; }
+.ps h1, .ps h2, .ps h3 { line-height: 1.2; }
+.ps h1 { font-size: 30px; }
+.ps h2 { font-size: 21px; margin-bottom: 8px; }
+.ps h3 { font-size: 17px; margin: 0; }
+.ps :focus-visible { outline: 3px solid #b4531f; outline-offset: 2px; }
+.ps-demo { padding: 4px 16px; background: #2e2418; color: #fbf3e4; font: 12px/1.5 system-ui, sans-serif; }
+.ps-head { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #2f5d46; color: #fff; }
+.ps-name { margin-right: auto; font-size: 18px; font-weight: 700; }
+.ps-icons { display: flex; gap: 6px; }
+/* DEMO FAULT 3: 28 px tap targets. */
+.ps .ps-icon { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 1px solid #9fc0ad; border-radius: 50%; background: none; color: inherit; }
+.ps-icon path { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.ps-menubtn { min-width: 56px; min-height: 44px; border: 1px solid #fff; border-radius: 6px; background: none; }
+.ps .ps-menubtn { color: #fff; }
+.ps-menu { display: flex; flex-direction: column; padding: 0 16px; background: #24473a; color: #fff; }
+.ps-menu a { display: flex; align-items: center; min-height: 48px; min-width: 44px; }
+.ps-notice:not(:empty) { padding: 8px 16px; background: #f0dfbd; }
+.ps-hero, .ps-section { max-width: 640px; margin: 0 auto; padding: 20px 16px; }
+.ps-hero p { margin: 8px 0 14px; }
+.ps-btn, .ps-add { min-width: 120px; min-height: 48px; border-radius: 6px; border: 2px solid #b4531f; font-weight: 700; }
+.ps .ps-btn { background: #b4531f; color: #fff; }
+.ps-add { background: #fff; }
+.ps .ps-add { color: #8a3d14; }
+.ps .ps-add:disabled { border-color: #9a8f7c; color: #5c5344; }
+.ps-banner { box-sizing: border-box; max-width: 640px; margin: 0 auto; padding: 14px 16px; background: #e8b04b; font-weight: 700; white-space: nowrap; overflow: hidden; }
+/* DEMO FAULT 2: wider than a phone, so the page scrolls sideways. Do not hide the overflow of html or body. */
+@media (max-width: 479.98px) {
+  .ps-banner { min-width: 430px; margin: 0 16px; }
+}
+.ps-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #ddcba6; }
+.ps-item p { font-size: 14px; color: #5c5344; }
+.ps-item .ps-add { flex: 0 0 auto; }
+.ps-listed { padding: 6px 0; }
+.ps-foot { padding: 20px 16px 32px; background: #2e2418; color: #fbf3e4; text-align: center; }
+.ps-foot nav { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.ps-foot a { display: inline-flex; align-items: center; justify-content: center; min-width: 72px; min-height: 48px; text-decoration: underline; }

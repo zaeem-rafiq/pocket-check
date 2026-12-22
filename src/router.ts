@@ -1,4 +1,5 @@
-// Three routes with real paths: /, /r/<id> and /board. A static host must answer them with index.html.
+// Real paths: /, /r/<id>, /board, and /demo-shop (a pretend shop to test). A static host must answer
+// them with index.html.
 import { useSyncExternalStore, type MouseEvent } from 'react'
 
 const CHANGE = 'pc:navigate'
