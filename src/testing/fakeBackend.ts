@@ -54,6 +54,9 @@ export const fakeBackend: Backend = {
   start: async (args) => {
     const given = { url: args.url, lines: args.lines }
     if (args.url.includes('already')) return { ok: false, reason: 'You already have a run in progress.', runId: 'live' }
+    if (args.url.includes('capped')) {
+      return { ok: false, reason: "Today's test runs are used up. Try again tomorrow. Saved reports stay visible.", runId: null }
+    }
     if (args.url.includes('noanswer')) move([[0, 'refused']], given)
     else if (args.url.includes('busy')) {
       move(

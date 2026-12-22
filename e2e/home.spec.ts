@@ -29,6 +29,11 @@ test('explains why a link is refused', async ({ page }) => {
   await expect(page.getByText('The link must start with https://')).toBeVisible()
   await expect(page.getByText('Did you mean https://latchbox.example?')).toBeVisible()
 
+  await urlBox(page).fill('https://capped.example')
+  await submit(page).click()
+  await expect(page.getByText("Today's test runs are used up.")).toBeVisible()
+  await expect(page.getByText('Saved reports stay visible.')).toBeVisible()
+
   await urlBox(page).fill('https://noanswer.example')
   await submit(page).click()
   await expect(page.getByText('The site did not answer within 20 seconds.')).toBeVisible()
