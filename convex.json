@@ -1,3 +1,8 @@
 {
-  "node": { "nodeVersion": "24" }
+  "node": {
+    "nodeVersion": "24",
+    "externalPackages": [
+      "@revyl/verify"
+    ]
+  }
 }
