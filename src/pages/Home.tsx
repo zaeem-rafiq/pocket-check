@@ -7,7 +7,8 @@ import { useBackend, type Platform, type RunView } from '../data/backend.ts'
 import { follow, navigate, readDraft } from '../router.ts'
 import { faultCount, hostOf, reportShot, tally } from '../view.ts'
 
-const DEFAULT_LINES = [
+// Shown as grey hints only. A visitor's own app may have none of these, so they are never sent.
+const EXAMPLE_LINES = [
   'The sign-up button is visible without scrolling',
   'The pricing page opens from the menu',
   'Adding an item shows it in the list',
@@ -22,7 +23,7 @@ function visitorId(): string {
 }
 
 /** A text box that is as tall as its text, so a long line is never cut off. */
-function GrowingText(props: { value: string; label: string; readOnly: boolean; onChange: (text: string) => void }) {
+function GrowingText(props: { value: string; label: string; hint: string; readOnly: boolean; onChange: (text: string) => void }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
     const fit = () => {
@@ -42,7 +43,7 @@ function GrowingText(props: { value: string; label: string; readOnly: boolean; o
       aria-label={props.label}
       maxLength={MAX_LINE_LENGTH}
       readOnly={props.readOnly}
-      placeholder="Something that must work (optional)"
+      placeholder={`For example: ${props.hint}`}
       value={props.value}
       onChange={(event) => props.onChange(event.target.value.replace(/\n/g, ' '))}
     />
@@ -67,7 +68,7 @@ function Composer() {
   const backend = useBackend()
   const draft = readDraft()
   const [url, setUrl] = useState(draft?.url ?? '')
-  const [lines, setLines] = useState(() => [0, 1, 2].map((i) => (draft ? (draft.lines[i] ?? '') : DEFAULT_LINES[i]!)))
+  const [lines, setLines] = useState(() => [0, 1, 2].map((i) => (draft?.lines[i] ?? '')))
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<{ title: string; more: string } | null>(null)
   const [runId, setRunId] = useState<string | null>(null)
@@ -140,6 +141,7 @@ function Composer() {
             <GrowingText
               value={text}
               label={`Must work, line ${i + 1}`}
+              hint={EXAMPLE_LINES[i] ?? ''}
               readOnly={waiting}
               onChange={(next) => {
                 setLines(lines.map((line, j) => (j === i ? next : line)))
@@ -182,7 +184,7 @@ function Composer() {
             </a>
           </Message>
         ) : empty ? (
-          <Message kind="info">Paste a link to start. You can keep the three lines as they are, or write your own.</Message>
+          <Message kind="info">Paste a link to start. Write up to three things that must work, or leave them empty to check the layout only.</Message>
         ) : null}
       </div>
     </form>

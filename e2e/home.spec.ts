@@ -5,8 +5,11 @@ test('shows the product name', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'Pocket Check' })).toBeVisible()
   await heading(page, 'Does your app work on a phone?')
-  await expect(page.getByRole('textbox', { name: 'Must work, line 1' })).toHaveValue(
-    'The sign-up button is visible without scrolling',
+  // The examples are hints only: the box is empty, so nothing is sent unless the visitor writes it.
+  await expect(page.getByRole('textbox', { name: 'Must work, line 1' })).toHaveValue('')
+  await expect(page.getByRole('textbox', { name: 'Must work, line 1' })).toHaveAttribute(
+    'placeholder',
+    'For example: The sign-up button is visible without scrolling',
   )
   await expect(submit(page)).toBeDisabled()
   await expect(page.getByText('Paste a link to start.')).toBeVisible()
