@@ -2,7 +2,7 @@
 // It proves only our own step sequence. NOT VERIFIED AGAINST REVYL.
 import { createRunner, PREPARE_BROWSER, type OpenDevice } from './phoneRunner.ts'
 
-export type FakeLine = 'pass' | 'false' | 'cannot_do' | 'no_verdict' | 'session_lost' | 'too_slow'
+export type FakeLine = 'pass' | 'false' | 'cannot_do' | 'no_verdict' | 'session_lost' | 'too_slow' | 'too_slow_but_true'
 
 export interface FakeScript {
   openErrorCode?: string
@@ -40,12 +40,12 @@ export function createFakeRunner(script: FakeScript = {}) {
         calls.push('instruction')
         if (current === 'cannot_do') throw new FakeVerifyError('INSTRUCTION_FAILED')
         if (current === 'session_lost') throw new FakeVerifyError('SESSION_ENDED')
-        if (current === 'too_slow') throw new FakeVerifyError('TIMEOUT')
+        if (current === 'too_slow' || current === 'too_slow_but_true') throw new FakeVerifyError('TIMEOUT')
       },
       async validation() {
         calls.push('validation')
         if (current === 'no_verdict') throw new FakeVerifyError('STEP_FAILED')
-        return { passed: current === 'pass', reason: `fake verdict: ${current}` }
+        return { passed: current === 'pass' || current === 'too_slow_but_true', reason: `fake verdict: ${current}` }
       },
       async screenshot() {
         calls.push('screenshot')

@@ -95,6 +95,23 @@ function failureReason(error: unknown): string {
   return safeMessage(error)
 }
 
+/**
+ * The agent writes its thinking first and its conclusion last. The report shows the conclusion:
+ * the last paragraph, cut to its last sentences when it is still long.
+ */
+export function conclusion(reason: string, limit = 240): string {
+  const paragraphs = reason.split(/\n+/).map((part) => part.trim()).filter(Boolean)
+  let text = paragraphs.at(-1) ?? ''
+  if (text.length <= limit) return text
+  const sentences = text.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) ?? [text]
+  text = ''
+  for (const sentence of sentences.reverse()) {
+    if (text && (sentence + text).length > limit) break
+    text = sentence + text
+  }
+  return text.trim().length <= limit ? text.trim() : `${text.trim().slice(0, limit - 1)}…`
+}
+
 // Time kept free for one step: below this, the line is not started.
 /** What the agent is asked to do before a line is judged. Lines that only describe the screen need no action. */
 export function instructionFor(line: string): string {
@@ -108,7 +125,7 @@ export function instructionFor(line: string): string {
 }
 
 export const PREPARE_BROWSER =
-  'Get the browser ready. If a welcome, sign-in, notification or set-up screen covers the browser, dismiss it without signing in. ' +
+  'Get the browser ready. If a welcome, sign-in, notification or set-up screen covers the browser, dismiss it without signing in. Close any tip, tooltip or pop-up that the browser itself shows over the page. ' +
   'If the browser then shows its start page and not a website, type the address given below into the address bar and go to it. ' +
   'Finish as soon as that website is showing. Do not tap anything on the website itself. Address: '
 
@@ -246,23 +263,36 @@ export function createRunner(openDevice: OpenDevice): PhoneRunner {
             await settle?.()
             await show()
             await onPhase?.(index, 'trying')
-            await session.instruction(instructionFor(line), {
-              timeout: Math.max(1, Math.min(INSTRUCTION_TIMEOUT_MS, left())),
-            })
+            // A step that runs out of time does not end the line: the screen is still judged.
+            let slow = false
+            try {
+              await session.instruction(instructionFor(line), {
+                timeout: Math.max(1, Math.min(INSTRUCTION_TIMEOUT_MS, left())),
+              })
+            } catch (error) {
+              if (errorCode(error) !== 'TIMEOUT') throw error
+              slow = true
+            }
             await show()
             await onPhase?.(index, 'checking')
             const verdict = await session.validation(`This is true of the web page now: ${line}`, {
               soft: true,
               timeout: Math.max(1, Math.min(VALIDATION_TIMEOUT_MS, left())),
             })
-            result.outcome = verdict.passed ? 'passed' : 'failed'
-            result.reasoning = safeMessage(verdict.reason ?? '')
-            result.errorCode = null
+            if (slow && !verdict.passed) {
+              // The agent never finished its actions, so a "not true" here would blame the visitor's app unfairly.
+              result.errorCode = 'TIMEOUT'
+              result.reasoning = 'The step took too long.'
+            } else {
+              result.outcome = verdict.passed ? 'passed' : 'failed'
+              result.reasoning = conclusion(safeMessage(verdict.reason ?? ''))
+              result.errorCode = null
+            }
           } catch (error) {
             result.errorCode = errorCode(error)
             if (APP_FAILURE_CODES.has(result.errorCode)) {
               result.outcome = 'failed'
-              result.reasoning = failureReason(error)
+              result.reasoning = conclusion(failureReason(error))
             } else {
               result.reasoning = safeMessage(error)
               // A step that ran out of time says nothing about the session. Each line reopens the

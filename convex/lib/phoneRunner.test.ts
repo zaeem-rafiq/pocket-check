@@ -1,6 +1,7 @@
 // Everything here runs on the fake. NOT VERIFIED AGAINST REVYL.
 import { describe, expect, it } from 'vitest'
 import { createFakeRunner } from './fakeRunner.ts'
+import { conclusion } from './phoneRunner.ts'
 
 const request = { platform: 'ios', url: 'https://example.com', lines: ['one', 'two', 'three'] } as const
 const URL_OPENED = 'openUrl https://example.com/'
@@ -38,6 +39,21 @@ describe('phone runner sequence (fake only)', () => {
     expect(report.lines.map((line) => line.outcome)).toEqual(['could_not_test', 'passed', 'passed'])
     expect(report.lines[0]?.errorCode).toBe('TIMEOUT')
     expect(calls.at(-1)).toBe('close')
+  })
+
+  it('judges the screen after a slow step, and passes the line when the screen shows it', async () => {
+    const { runner } = createFakeRunner({ lines: { one: 'too_slow_but_true' } })
+    const report = await runner.run(request)
+    expect(report.lines.map((line) => line.outcome)).toEqual(['passed', 'passed', 'passed'])
+  })
+
+  it('keeps only the conclusion of a long reason', () => {
+    expect(conclusion('Thinking about it.\n\nThe page has no Pricing link.')).toBe('The page has no Pricing link.')
+    const long = `${'Filler sentence here. '.repeat(20)}The heading is missing.`
+    expect(conclusion(long).endsWith('The heading is missing.')).toBe(true)
+    expect(conclusion(long).length).toBeLessThanOrEqual(240)
+    expect(conclusion('x'.repeat(500)).length).toBeLessThanOrEqual(240)
+    expect(conclusion('')).toBe('')
   })
 
   it('reports every line as could not test when no session opens', async () => {

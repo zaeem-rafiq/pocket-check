@@ -6,3 +6,6 @@ Layers: unit, property, e2e, review, check, preview walk-through, go-live, live 
 
 | Date | What broke (owner's words) | Found by | Should have been caught by | What changed |
 |---|---|---|---|---|
+| 2026-12-21 | One slow step ended a phone's whole run, so every line showed "could not be tested" | Claude, in the first real run | e2e against Revyl (none existed; tests used a stand-in) | A timed-out step skips or falls through to the judgment of the screen; test "skips only the line whose step ran out of time" |
+| 2026-12-21 | Line 1 was judged on the browser's start page or welcome screen, not the visitor's page | Claude, in the second real run | e2e against Revyl | A browser-ready step runs before the first line; the step order test covers it. Proven by the third real run |
+| 2026-12-21 | The report printed the agent's whole thinking as the reason | Claude, in the third real run | preview walk-through | `conclusion()` keeps the last paragraph, at most 240 characters; unit test added |
