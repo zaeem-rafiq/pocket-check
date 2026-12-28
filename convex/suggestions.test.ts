@@ -4,18 +4,19 @@ import { convexTest } from 'convex-test'
 import * as fc from 'fast-check'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, internal } from './_generated/api'
-import { STUCK_READING_MS, SUGGESTION_LIMITS } from './lib/config.ts'
+import { STUCK_READING_MS, SUGGEST_ACTION_MS, SUGGESTION_LIMITS } from './lib/config.ts'
 import { cleanLines, forAgent } from './lib/lines.ts'
 import schema from './schema.ts'
 import { modules } from './test.setup.ts'
 
-const fake = vi.hoisted(() => ({ answer: {} as unknown, error: null as Error | null, reads: [] as string[] }))
+const fake = vi.hoisted(() => ({ hang: false, answer: {} as unknown, error: null as Error | null, reads: [] as string[] }))
 
 vi.mock('./lib/pageReader.ts', () => ({
   firecrawlReader: () => ({
     read: async (url: string) => {
       fake.reads.push(url)
       if (fake.error) throw fake.error
+      if (fake.hang) return new Promise(() => {})
       return fake.answer
     },
   }),
@@ -31,6 +32,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async () => new Response('ok', { status: 200 }))
   fake.answer = { lines: ['The pricing page opens'] }
   fake.error = null
+  fake.hang = false
   fake.reads = []
 })
 afterEach(() => {
@@ -122,6 +124,14 @@ describe('reading the page (fake reader)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     fake.error = new Error('timeout')
     expect(await suggest()).toEqual({ status: 'could_not_read', lines: [] })
+  })
+
+  it('gives up on a reader that never answers, at the action limit', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    fake.hang = true
+    const started = Date.now()
+    expect(await suggest()).toEqual({ status: 'could_not_read', lines: [] })
+    expect(Date.now() - started).toBe(SUGGEST_ACTION_MS)
   })
 
   it('does not call the reader for a name that resolves to a private address', async () => {

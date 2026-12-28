@@ -29,7 +29,7 @@ describe('the Firecrawl reader', () => {
     expect(sdk.calls).toEqual([
       [
         'https://example.com/',
-        { formats: [{ type: 'json', schema: SUGGEST_SCHEMA, prompt: SUGGEST_PROMPT }], onlyMainContent: false, timeout: 30_000 },
+        { formats: [{ type: 'json', schema: SUGGEST_SCHEMA, prompt: SUGGEST_PROMPT }], onlyMainContent: false, timeout: 30_000, autoResume: false },
       ],
     ])
   })

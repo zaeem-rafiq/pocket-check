@@ -32,6 +32,8 @@ export function firecrawlReader(apiKey: string): PageReader {
         formats: [{ type: 'json', schema: SUGGEST_SCHEMA, prompt: SUGGEST_PROMPT }],
         onlyMainContent: false,
         timeout: timeoutMs,
+        // Otherwise the SDK may wait and send the request again, past the time given.
+        autoResume: false,
       })
       // Lines written from an error or "access denied" page would test the wrong thing.
       if ((page.metadata?.statusCode ?? 200) >= 400) throw new Error('The page answered with an error.')
