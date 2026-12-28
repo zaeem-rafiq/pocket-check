@@ -13,14 +13,26 @@
 - **Auth:** none
 - **AI models:** none called directly. Revyl's agent judges each line, and Firecrawl's JSON extraction writes the suggested lines
 - **Started:** 2026-12-22T01:18:27Z
-- **Last updated:** 2026-12-28T04:25:00Z
+- **Last updated:** 2026-12-28T22:28:00Z
 
 ## Partner evidence
 
-- **Convex:** runs, per-phone results and board tables; a one-at-a-time queue; the run action; a cron that ends stuck runs; screenshots in file storage; live queries in the client (`convex/schema.ts`, `convex/runs.ts`, `convex/runActions.ts`, `convex/crons.ts`, `src/data/convexBackend.ts`)
-- **Revyl:** the Verify SDK opens a cloud iOS simulator, a cloud Android emulator and a cloud Chrome session; Revyl's agent tries and judges each line; a screenshot is taken after each step (`convex/lib/revylRunner.ts`, `convex/lib/phoneRunner.ts`, `convex/lib/webLayout.ts`, `scripts/revyl-spike.mts`)
-- **Firecrawl:** "Suggest three lines" reads the pasted page with one `scrape` call in JSON format and returns up to three test statements; limits per address and per day sit in front of it (`convex/lib/pageReader.ts`, `convex/suggestionActions.ts`, `convex/suggestions.ts`, `src/pages/Home.tsx`)
+- **Convex:** runs, per-phone results and board tables; a one-at-a-time queue; the run action; a cron that ends stuck runs; screenshots in file storage; live queries in the client; hosting of the site through the static hosting component. Live on the public link since 2026-12-27, on a development deployment (`convex/schema.ts`, `convex/runs.ts`, `convex/runActions.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `src/data/convexBackend.ts`)
+- **Revyl:** the Verify SDK opens a cloud iOS simulator, a cloud Android emulator and a cloud Chrome session; Revyl's agent tries and judges each line; a screenshot is taken after each step. Real runs through the app on 2026-12-22 and 2026-12-27 (`convex/lib/revylRunner.ts`, `convex/lib/phoneRunner.ts`, `convex/lib/webLayout.ts`, `scripts/revyl-spike.mts`)
+- **Firecrawl:** "Suggest three lines" reads the pasted page with one `scrape` call in JSON format and returns up to three test statements; limits per address and per day sit in front of it. Real calls through the app on 2026-12-27: five suggestions, answered in 1.4 to 7.3 seconds (`convex/lib/pageReader.ts`, `convex/suggestionActions.ts`, `convex/suggestions.ts`, `src/pages/Home.tsx`)
 - **Sentry:** `@sentry/node` reports each "could not test" failure and each page Firecrawl could not read, with where it failed, a short code and the row id only. `SENTRY_DSN` is set on the deployment, and a report from the public link arrived in Sentry on 2026-12-28 (`convex/lib/failureReport.ts`, `convex/runActions.ts`, `convex/suggestionActions.ts`)
+
+## Measured proof
+
+| Claim | Measured |
+|---|---|
+| Small tap targets are common | 59 of 69 Build Break entries have one under 44 px, links inside text included. Each entry was measured twice, on two machines, and checked by hand before it was published ([board](https://avid-cheetah-280.convex.site/board)) |
+| It finds faults that are known to be there | The demo shop has three faults put there on purpose: no pricing link in the menu, sideways scroll, and three small tap targets. The run of 2026-12-27 reported all three: the pricing line failed on both phones, and code measured 56 px of sideways scroll and 3 small tap targets ([report](https://avid-cheetah-280.convex.site/r/jh7bvrqjz66crt9r9zxskbkfa98mynyz)) |
+| It works on a live site outside this project | On 2026-12-22, a run on a live site gave a verdict on all six lines, three on each phone, in 3 min 37 s. Each reason was read against the screenshots and found right. That report is not linked here |
+| Every screen fits a phone | Each Pocket Check screen and state is tested at 375, 768 and 1440 px for sideways scroll and for tap targets under 44 px (`e2e/widths.spec.ts`) |
+| The rules are tested | 209 unit tests and 15 browser tests. Five test files use generated inputs: the public-link rule, the line cleaner, the phone runner, the failure report and the suggestion limits |
+
+Seven runs have finished through the app so far. That is a small amount of evidence. Nobody has measured how often the agent is right.
 
 ## Log
 
@@ -84,3 +96,10 @@ address (`convex/lib/failureReport.ts`, `convex/convex.config.ts`).
 Submitted to Week 2. The one-minute demo video is served by the app at
 `/demo.mp4` and is on YouTube (https://youtu.be/6fNwfxJNYIw). Its voice is the
 open model Kokoro-82M and its music is computed (`public/demo.mp4`, `README.md`).
+
+### 2026-12-28 - cf96a92
+The start page now shows a real report in place of a drawing: the run on the
+demo shop, with both phones' screenshots. The README was rebuilt around a
+moving picture of that run, each partner's job with the date it ran against the
+real service, and a table of what has been measured (`src/pages/Home.tsx`,
+`src/view.ts`, `README.md`, `docs/readme/`).
