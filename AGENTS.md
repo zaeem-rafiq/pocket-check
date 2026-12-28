@@ -2,7 +2,7 @@
 
 Paste your app's link, write three things that must work, and watch a cloud iPhone and Android phone test them.
 
-Status: the owner approved the brief and the screens on 2026-12-21. The app is built and runs locally; no real phone-service run from the app has happened yet, and nothing is deployed to production. The public repository and the public link still wait for the owner's approval, so nothing is pushed or deployed.
+Status: the owner approved the brief and the screens on 2026-12-21, and the public repository and the public link on 2026-12-27. The app is served from Convex at https://avid-cheetah-280.convex.site, which is the project's development deployment. No production deployment exists yet. The submission still needs the owner's approval.
 
 ## Hackathon
 
@@ -25,6 +25,7 @@ Read from https://buildbreak.sh, https://buildbreak.sh/llms-full.txt and https:/
 
 - **Convex:** database, realtime queries, actions, file storage, crons, hosting.
 - **Firecrawl:** reads the pasted page and writes the lines for "Suggest three lines" (`firecrawl` SDK, `scrape` with the JSON format). A suggestion costs 5 credits; the free plan has 1,000 a month. `FIRECRAWL_API_KEY` lives in Convex environment variables. The daily caps (5 per address, 150 in all) do not keep usage inside the free plan: 150 suggestions are 750 credits. No real call has been made yet. Docs saved in `docs/sponsors/firecrawl/`.
+- **Sentry:** receives a report for each failure that the app shows as "could not test", and for each page that Firecrawl could not read (`@sentry/node`, `convex/lib/failureReport.ts`). A report holds where it failed, a short code and the row id. It never holds the pasted link, a line's text or a visitor's address. `SENTRY_DSN` lives in Convex environment variables; without it nothing is sent. Convex's built-in Sentry link needs the Pro plan, so it is not used.
 - **Revyl:** cloud iOS simulators, Android emulators and browsers through the Verify SDK (`@revyl/verify`). Docs saved in `docs/sponsors/revyl/`.
 - Revyl gives simulators and emulators, not physical phones. Never write "real phone" in the app or the submission.
 - Revyl's `cdp()` works on web sessions only. Code measures layout faults in a Revyl web session at the Mobile 390x844 viewport. On iOS and Android, Revyl's agent judges each line with `instruction()` and `validation()`, and the app shows `screenshot()` after each step.
@@ -40,7 +41,7 @@ Read from https://buildbreak.sh, https://buildbreak.sh/llms-full.txt and https:/
 - Close every Revyl session after a failure or a timeout. Copy each screenshot into Convex storage.
 - Accept public https links only, and block private addresses. Limit runs on the server, and hold back minutes for judges.
 - Show a Revyl failure as "could not test", apart from pass and fail.
-- The owner approves: the public repository, the public link, any spending, and the submission.
+- The owner approves: a production deploy, any spending, and the submission.
 
 ## Building blocks
 
@@ -65,13 +66,15 @@ Read from https://buildbreak.sh, https://buildbreak.sh/llms-full.txt and https:/
 
 ## Where it runs
 
-- Production: not live. The plan is Convex hosting.
+- Public link: https://avid-cheetah-280.convex.site, the development deployment, served by the `@convex-dev/static-hosting` component (`convex/convex.config.ts`).
+- To publish the screens again: `npx convex dev --once`, then `npx @convex-dev/static-hosting upload --build`.
+- Production: no production deployment yet. `npx @convex-dev/static-hosting deploy` would create one; it starts with no data and no keys.
 - Previews: none set up.
 
 ## Authorized workflow
 
 - Work on a task branch and commit verified units.
-- There is no GitHub repository yet. The public repository, any push to it, the public link, any deploy, any spending and the submission need the owner's approval.
+- The public repository is `zaeem-rafiq/pocket-check`. Task branches may be pushed. A production deploy, any spending and the submission need the owner's approval.
 - Secrets live in the Convex dashboard and in local files that git ignores. Never read, print, copy or edit them. List setting names in `.env.example`.
 - Lint: a type cast needs a `// SAFETY:` comment, and `as unknown as` and `object` inputs are refused.
 
