@@ -2,7 +2,7 @@
 
 - **Project:** Pocket Check
 - **Event:** Build Break
-- **What it does:** Paste your app's link, write up to three things that must work, and a cloud iPhone and a cloud Android phone try each one and report pass or fail with a reason.
+- **What it does:** Your app works on your laptop, but does it work on a phone? Paste your link and watch a cloud iPhone and Android phone test the three things that matter. Each line gets pass or fail with a reason.
 - **Live app:** https://avid-cheetah-280.convex.site
 - **Repo:** https://github.com/zaeem-rafiq/pocket-check
 - **Frontend:** Convex static hosting, https://avid-cheetah-280.convex.site

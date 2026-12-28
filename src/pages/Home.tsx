@@ -426,7 +426,7 @@ export function Home() {
             Does your app work <em>on a phone?</em>
           </h1>
           <p className="sub">
-            Paste your link. Write three things that must work. A cloud iPhone and Android phone try each one, step by step.
+            It works on your laptop. Paste your link and watch a cloud iPhone and Android phone test the three things that matter.
           </p>
           <Composer />
         </div>
