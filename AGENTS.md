@@ -21,6 +21,16 @@ Read from https://buildbreak.sh, https://buildbreak.sh/llms-full.txt and https:/
 - **Private planning notes:** `docs/private-notes.md`, `docs/brief.md` and `docs/demo-script.md` hold the build brief, the closest entries and the fallback idea. Git ignores them, and so it ignores the copied Revyl pages in `docs/sponsors/`.
 - **Change cutoff:** Wednesday, December 23, 2026 at 9:00 PM Central. After it the idea is frozen and the work is polish. A big change after it needs the owner's yes.
 
+## Next: Week 3
+
+Week 3 closes Sunday, January 3, 2027 at 11:59 PM PT. Entering the same app needs the owner's yes.
+
+- Record a demo take that shows the phones running live. The app allows 2 runs per network address per UTC day (`convex/lib/config.ts`), and each real Revyl run needs the owner's yes.
+- The demo video is `public/demo.mp4`, also at https://youtu.be/6fNwfxJNYIw. Its voice is Kokoro-82M (voice `af_heart`, package kokoro-onnx 0.6.1) and its music is computed. The model files are not in the repository; download them again from the kokoro-onnx releases on GitHub and check their sha256. `docs/demo-script.md` holds the scenes.
+- YouTube cannot replace a video file. A new cut gets a new link, and the submission must be edited with it.
+- Create a production deployment, with the owner's approval. It starts with no data and no keys.
+- `main` requires the `check` run to pass. Merge the open Dependabot pull request only after its check passes.
+
 ## Partner tools
 
 - **Convex:** database, realtime queries, actions, file storage, crons, hosting.
