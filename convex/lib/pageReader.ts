@@ -1,7 +1,7 @@
 "use node";
 // "Read this page and suggest what to test": the thin layer over Firecrawl.
-// NOT VERIFIED AGAINST FIRECRAWL: the call is shaped after docs/sponsors/firecrawl/ and the SDK's
-// types, and is tested only with a stand-in for the SDK.
+// Ran against Firecrawl through the app from 2026-12-27 (see hackathon.md). Its unit tests replace
+// the SDK with a stand-in.
 import { Firecrawl } from 'firecrawl'
 
 export interface PageReader {

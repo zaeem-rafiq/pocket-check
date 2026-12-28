@@ -2,7 +2,7 @@
 // Opens a cloud Chrome session at 390 px, connects to it, and runs the layout measurement.
 // The connection address is a single-use credential: it is never logged, stored or put in an error.
 // The connect and evaluate calls are those of scripts/revyl-spike.mts, which ran on 2026-12-21.
-// NOT VERIFIED AGAINST REVYL: this file itself has not run against Revyl.
+// Ran against Revyl's cloud Chrome through the app from 2026-12-22. Its unit tests use a fake session.
 import { chromium } from 'playwright-core'
 import { MIN_TARGET_PX, measureLayoutInPage, type LayoutMetrics } from './layout.ts'
 import { within } from './phoneRunner.ts'

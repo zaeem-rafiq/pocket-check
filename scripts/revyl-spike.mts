@@ -6,7 +6,7 @@
 // The key is read from .env.revyl (a line REVYL_API_KEY=...) and is never printed.
 // Each new web origin makes Revyl create one web app ("Verify web <hash>"), so the key must belong
 // to a role that may create apps. Without that right, the web part fails with AUTH_REJECTED.
-// NOT VERIFIED AGAINST REVYL: this has never run with a key.
+// Ran against Revyl with a key on 2026-12-21: iOS, Android and web sessions opened together.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { OpenedSession, TargetConfig } from '@revyl/verify'

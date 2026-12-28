@@ -1,5 +1,5 @@
 // The two layout faults that code measures. This is the one place that defines them.
-// NOT VERIFIED AGAINST REVYL: measured on local test pages in Chromium only.
+// Ran in Revyl's cloud Chrome through webLayout.ts from 2026-12-22. Its unit tests use local test pages.
 
 export const MIN_TARGET_PX = 44
 export const VIEWPORT_WIDTH = 390

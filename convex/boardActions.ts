@@ -1,7 +1,7 @@
 "use node";
 // Measures a list of links in Chrome only, one per action so that no action nears its time limit.
 // Run by hand:  npx convex run boardActions:measureLinks '{"entries":[{"name":"...","url":"https://..."}]}'
-// NOT VERIFIED AGAINST REVYL: this has never run.
+// Ran by hand against Revyl's cloud Chrome on 2026-12-22, for the board's first measurement.
 import { lookup as dnsLookup } from 'node:dns/promises'
 import { v } from 'convex/values'
 import { internal } from './_generated/api'

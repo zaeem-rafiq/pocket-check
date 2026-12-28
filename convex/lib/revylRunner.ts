@@ -1,7 +1,7 @@
 "use node";
 // The real runner, on the Revyl Verify SDK. It reads REVYL_API_KEY from the environment.
 // The targets and calls are those of scripts/revyl-spike.mts, which ran against Revyl on 2026-12-21.
-// NOT VERIFIED AGAINST REVYL: this file itself is type-checked only. No session has been opened with it.
+// Ran against Revyl through the app from 2026-12-22 (see hackathon.md). The unit tests use fakeRunner.ts.
 import { open, type TargetConfig } from '@revyl/verify'
 import { OPEN_TIMEOUT_MS } from './config.ts'
 import { createRunner, type Platform } from './phoneRunner.ts'
