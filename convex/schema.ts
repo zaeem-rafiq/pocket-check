@@ -81,6 +81,19 @@ export default defineSchema({
     .index('by_address_and_at', ['address', 'at'])
     .index('by_at', ['at']),
 
+  /** One press of "Suggest three lines". Deleted after two days. */
+  suggestions: defineTable({
+    url: v.string(),
+    status: v.union(v.literal('reading'), v.literal('done'), v.literal('could_not_read'), v.literal('nothing')),
+    lines: v.array(v.string()),
+    createdAt: v.number(),
+    /** The same salted hash as in attempts, for the daily limit per address. Never sent to a page. */
+    address: v.string(),
+  })
+    .index('by_address_and_createdAt', ['address', 'createdAt'])
+    .index('by_status_and_createdAt', ['status', 'createdAt'])
+    .index('by_createdAt', ['createdAt']),
+
   /** Run counters for the caps: key is "total", "day:YYYY-MM-DD" or "reserve:YYYY-MM-DD". */
   counters: defineTable({ key: v.string(), count: v.number() }).index('by_key', ['key']),
 

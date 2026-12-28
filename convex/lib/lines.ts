@@ -19,3 +19,15 @@ export function cleanLines(input: readonly string[]): LinesCheck {
   }
   return { ok: true, lines }
 }
+
+/** Lines written by a page reader, which are untrusted: cleaned, checked one by one, unique, at most three. */
+export function suggestedLines(input: readonly unknown[]): string[] {
+  const kept = new Set<string>()
+  for (const item of input) {
+    if (typeof item !== 'string') continue
+    const checked = cleanLines([forAgent(item)])
+    if (checked.ok) for (const line of checked.lines) kept.add(line)
+    if (kept.size === MAX_LINES) break
+  }
+  return [...kept]
+}

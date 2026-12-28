@@ -8,6 +8,7 @@ import { ADDRESS_LIMITS, CAPS, STUCK_CHECK_MS, STUCK_RUN_MS } from './lib/config
 import { cleanLines } from './lib/lines.ts'
 import { checkPublicUrl } from './lib/publicUrl.ts'
 import { layout, outcome, phase, platform } from './schema.ts'
+import { forgetSuggestions, reapSuggestions } from './suggestions.ts'
 
 const PLATFORMS = ['ios', 'android'] as const
 const NEW_PHONES = { ios: { state: 'waiting' }, android: { state: 'waiting' } } as const
@@ -325,6 +326,7 @@ export const reap = internalMutation({
       })
     }
     await advanceQueue(ctx)
+    await reapSuggestions(ctx, now)
   },
 })
 
@@ -399,7 +401,7 @@ export const setFeatured = internalMutation({
   handler: async (ctx, args) => await ctx.db.patch('runs', args.runId, { featured: args.featured }),
 })
 
-/** Deletes address records older than two days. */
+/** Deletes address records and suggestions older than two days. */
 export const forgetAddresses = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -408,7 +410,8 @@ export const forgetAddresses = internalMutation({
       .withIndex('by_at', (q) => q.lt('at', Date.now() - ADDRESS_LIMITS.keepMs))
       .take(500)
     for (const row of old) await ctx.db.delete('attempts', row._id)
-    if (old.length === 500) await ctx.scheduler.runAfter(0, internal.runs.forgetAddresses, {})
+    const moreSuggestions = await forgetSuggestions(ctx, Date.now())
+    if (old.length === 500 || moreSuggestions) await ctx.scheduler.runAfter(0, internal.runs.forgetAddresses, {})
   },
 })
 

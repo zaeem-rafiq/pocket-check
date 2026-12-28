@@ -16,6 +16,7 @@ import type * as lib_config from "../lib/config.js";
 import type * as lib_fakeRunner from "../lib/fakeRunner.js";
 import type * as lib_layout from "../lib/layout.js";
 import type * as lib_lines from "../lib/lines.js";
+import type * as lib_pageReader from "../lib/pageReader.js";
 import type * as lib_phoneRunner from "../lib/phoneRunner.js";
 import type * as lib_preflight from "../lib/preflight.js";
 import type * as lib_publicUrl from "../lib/publicUrl.js";
@@ -23,6 +24,8 @@ import type * as lib_revylRunner from "../lib/revylRunner.js";
 import type * as lib_webLayout from "../lib/webLayout.js";
 import type * as runActions from "../runActions.js";
 import type * as runs from "../runs.js";
+import type * as suggestionActions from "../suggestionActions.js";
+import type * as suggestions from "../suggestions.js";
 
 import type {
   ApiFromModules,
@@ -39,6 +42,7 @@ declare const fullApi: ApiFromModules<{
   "lib/fakeRunner": typeof lib_fakeRunner;
   "lib/layout": typeof lib_layout;
   "lib/lines": typeof lib_lines;
+  "lib/pageReader": typeof lib_pageReader;
   "lib/phoneRunner": typeof lib_phoneRunner;
   "lib/preflight": typeof lib_preflight;
   "lib/publicUrl": typeof lib_publicUrl;
@@ -46,6 +50,8 @@ declare const fullApi: ApiFromModules<{
   "lib/webLayout": typeof lib_webLayout;
   runActions: typeof runActions;
   runs: typeof runs;
+  suggestionActions: typeof suggestionActions;
+  suggestions: typeof suggestions;
 }>;
 
 /**

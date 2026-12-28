@@ -10,12 +10,23 @@ const send = (link: string) => async (page: Page) => {
   await submit(page).click()
 }
 
+const suggest = (link: string) => async (page: Page) => {
+  await urlBox(page).fill(link)
+  await page.getByRole('button', { name: /Suggest/ }).click()
+}
+
 const SCREENS: { name: string; path: string; ready: string | RegExp; act?: (page: Page) => Promise<void> }[] = [
   { name: 'home-empty', path: '/', ready: 'Paste a link to start.' },
   { name: 'home-filled-report-and-strip', path: '/?featured=1&board=data', ready: 'A real report' },
   { name: 'home-queue', path: '/', ready: 'You are number 2 in line', act: send('https://busy.example') },
   { name: 'home-error-https', path: '/', ready: 'Did you mean', act: send('latchbox.example') },
   { name: 'home-error-no-answer', path: '/', ready: 'did not answer', act: send('https://noanswer.example') },
+  { name: 'home-suggest-ready', path: '/', ready: 'Suggest three lines', act: (page) => urlBox(page).fill('https://my-app.example') },
+  { name: 'home-suggest-reading', path: '/', ready: 'About 10 seconds', act: suggest('https://slowread.example') },
+  { name: 'home-suggested', path: '/', ready: 'Suggest again', act: suggest('https://my-app.example') },
+  { name: 'home-suggest-could-not-read', path: '/', ready: 'We could not read that page.', act: suggest('https://unreadable.example') },
+  { name: 'home-suggest-nothing', path: '/', ready: 'We found nothing to suggest', act: suggest('https://bare.example') },
+  { name: 'home-suggest-limit', path: '/', ready: 'No more suggestions today.', act: suggest('https://spent.example') },
   { name: 'run-queued', path: '/r/queued', ready: 'You are number 2' },
   { name: 'run-starting', path: '/r/starting', ready: 'Starting phones' },
   { name: 'run-live', path: '/r/live', ready: 'Step 3 · trying' },

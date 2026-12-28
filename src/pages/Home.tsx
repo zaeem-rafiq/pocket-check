@@ -64,6 +64,30 @@ function split(message: string): { title: string; more: string } {
   return end === -1 ? { title: message, more: '' } : { title: message.slice(0, end + 1), more: message.slice(end + 2) }
 }
 
+/** How the last "Suggest three lines" ended, while there is something to say about it. */
+type SuggestNote = 'suggested' | 'unread' | 'nothing' | 'limit'
+
+function SuggestMessage({ note }: { note: Exclude<SuggestNote, 'suggested'> }) {
+  if (note === 'unread') {
+    return (
+      <Message kind="bad">
+        <b>We could not read that page.</b>
+        <br />
+        Write your own lines, or try again in a minute.
+      </Message>
+    )
+  }
+  return note === 'nothing' ? (
+    <Message kind="info">
+      <b>We found nothing to suggest on that page.</b> Write your own lines, or leave them empty to check the layout only.
+    </Message>
+  ) : (
+    <Message kind="info">
+      <b>No more suggestions today.</b> Write your own lines.
+    </Message>
+  )
+}
+
 function Composer() {
   const backend = useBackend()
   const draft = readDraft()
@@ -74,6 +98,27 @@ function Composer() {
   const [runId, setRunId] = useState<string | null>(null)
   const [other, setOther] = useState<string | null>(null)
   const run = backend.useRun(runId)
+
+  const [asking, setAsking] = useState(false)
+  const [pending, setPending] = useState<string | null>(null)
+  const [note, setNote] = useState<SuggestNote | null>(null)
+  const [suggested, setSuggested] = useState(false)
+  /** The lines typed in since the button was pressed, which a late suggestion must not overwrite. */
+  const [typed, setTyped] = useState<number[]>([])
+  /** Counts presses and changes of the link, so that an answer for an older one is dropped. */
+  const latest = useRef(0)
+  const suggestion = backend.useSuggestion(pending)
+  const reading = asking || pending !== null
+
+  // Taken once, during the render that brings the answer.
+  if (pending !== null && suggestion !== undefined && suggestion?.status !== 'reading') {
+    setPending(null)
+    if (suggestion?.status === 'done') {
+      setLines(lines.map((line, i) => (typed.includes(i) ? line : (suggestion.lines[i] ?? ''))))
+      setSuggested(true)
+      setNote('suggested')
+    } else setNote(suggestion?.status === 'nothing' ? 'nothing' : 'unread')
+  }
 
   const status = run?.status
   useEffect(() => {
@@ -89,12 +134,42 @@ function Composer() {
   const edit = () => {
     setProblem(null)
     setOther(null)
+    setNote(null)
     if (refused) setRunId(null)
+  }
+
+  const stopReading = () => {
+    latest.current += 1
+    setAsking(false)
+    setPending(null)
+  }
+
+  const suggest = async () => {
+    if (empty || waiting || reading) return
+    edit()
+    const advice = linkAdvice(url)
+    if (advice) return setProblem(advice)
+    const mine = ++latest.current
+    setTyped([])
+    setSuggested(false)
+    setAsking(true)
+    try {
+      const result = await backend.suggest({ url: url.trim() })
+      if (latest.current !== mine) return
+      if (result.ok) setPending(result.id)
+      else if (result.kind === 'limit') setNote('limit')
+      else setProblem(split(result.reason))
+    } catch {
+      if (latest.current === mine) setNote('unread')
+    } finally {
+      if (latest.current === mine) setAsking(false)
+    }
   }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (empty || waiting) return
+    stopReading()
     edit()
     setRunId(null)
     const advice = linkAdvice(url)
@@ -131,9 +206,35 @@ function Composer() {
             value={url}
             onChange={(event) => {
               setUrl(event.target.value)
+              stopReading()
+              setSuggested(false)
               edit()
             }}
           />
+        </div>
+        <div className="sg">
+          <button
+            type="button"
+            className={`sgb ${empty || waiting ? 'off' : ''}`}
+            disabled={empty || waiting}
+            // Not `disabled`, which would drop the keyboard focus while the page is read.
+            aria-disabled={reading || undefined}
+            onClick={suggest}
+          >
+            {reading ? (
+              <>
+                <span className="sp" aria-hidden="true" /> Reading your page
+              </>
+            ) : (
+              <span>
+                <span aria-hidden="true">{suggested ? '↻' : '✦'}</span>
+                {suggested ? ' Suggest again' : ' Suggest three lines from this page'}
+              </span>
+            )}
+          </button>
+          <span className="sgn">
+            {reading ? 'About 10 seconds' : empty ? 'Paste a link first' : note === 'suggested' ? 'Suggested from your page. Edit any line.' : ''}
+          </span>
         </div>
         {lines.map((text, i) => (
           <div className="ln" key={i}>
@@ -145,6 +246,7 @@ function Composer() {
               readOnly={waiting}
               onChange={(next) => {
                 setLines(lines.map((line, j) => (j === i ? next : line)))
+                setTyped((already) => [...already, i])
                 edit()
               }}
             />
@@ -183,6 +285,12 @@ function Composer() {
               Open your run
             </a>
           </Message>
+        ) : reading ? (
+          <span className="sr">Reading your page.</span>
+        ) : note === 'suggested' ? (
+          <span className="sr">Suggested from your page. Edit any line.</span>
+        ) : note ? (
+          <SuggestMessage note={note} />
         ) : empty ? (
           <Message kind="info">Paste a link to start. Write up to three things that must work, or leave them empty to check the layout only.</Message>
         ) : null}

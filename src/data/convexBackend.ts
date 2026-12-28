@@ -11,6 +11,7 @@ export function createConvexBackend(address: string): { backend: Backend; client
     useRun: (id) => useQuery(api.runs.get, id === null ? 'skip' : { id }),
     useFeatured: () => useQuery(api.runs.featured),
     useBoard: () => useQuery(api.board.list),
+    useSuggestion: (id) => useQuery(api.suggestions.get, id === null ? 'skip' : { id }),
     useOffline: () => {
       const connected = useConvexConnectionState().isWebSocketConnected
       const [offline, setOffline] = useState(false)
@@ -21,6 +22,7 @@ export function createConvexBackend(address: string): { backend: Backend; client
       return offline
     },
     start: (args) => client.mutation(api.runs.start, args),
+    suggest: (args) => client.mutation(api.suggestions.request, args),
   }
   return { backend, client }
 }

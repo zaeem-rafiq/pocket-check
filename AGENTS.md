@@ -24,6 +24,7 @@ Read from https://buildbreak.sh, https://buildbreak.sh/llms-full.txt and https:/
 ## Partner tools
 
 - **Convex:** database, realtime queries, actions, file storage, crons, hosting.
+- **Firecrawl:** reads the pasted page and writes the lines for "Suggest three lines" (`firecrawl` SDK, `scrape` with the JSON format). A suggestion costs 5 credits; the free plan has 1,000 a month. `FIRECRAWL_API_KEY` lives in Convex environment variables. The daily caps (5 per address, 150 in all) do not keep usage inside the free plan: 150 suggestions are 750 credits. No real call has been made yet. Docs saved in `docs/sponsors/firecrawl/`.
 - **Revyl:** cloud iOS simulators, Android emulators and browsers through the Verify SDK (`@revyl/verify`). Docs saved in `docs/sponsors/revyl/`.
 - Revyl gives simulators and emulators, not physical phones. Never write "real phone" in the app or the submission.
 - Revyl's `cdp()` works on web sessions only. Code measures layout faults in a Revyl web session at the Mobile 390x844 viewport. On iOS and Android, Revyl's agent judges each line with `instruction()` and `validation()`, and the app shows `screenshot()` after each step.
@@ -45,6 +46,7 @@ Read from https://buildbreak.sh, https://buildbreak.sh/llms-full.txt and https:/
 
 - Convex (backend, `convex/`), Vite, React and TypeScript (`src/`), plain CSS. Vitest, fast-check, Playwright, ESLint and Oxlint.
 - `convex/lib/` holds the public-link rule and the thin layer over Revyl (`phoneRunner.ts`, `revylRunner.ts`, `fakeRunner.ts`). Code tested only with the fake is not verified against Revyl.
+- Suggestions: `convex/suggestions.ts` (limits, rows), `suggestionActions.ts` (the read), `convex/lib/pageReader.ts` (the Firecrawl call).
 - Screens: `src/`. Backend: `convex/` (`runs.ts` queue and caps, `runActions.ts` the run, `board.ts`). Limits: `convex/lib/config.ts`. Layout fault definitions: `convex/lib/layout.ts`.
 - Browser tests run with a stand-in server (`npm run dev -- --mode e2e`, `src/testing/`). They prove the screens, not Convex or Revyl. `SHOTS=1 npx playwright test widths` saves `docs/screenshots/`.
 

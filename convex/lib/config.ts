@@ -10,6 +10,15 @@ export const CAPS = { total: 60, perDay: 15, reserve: 20, reservePerDay: 5 }
  */
 export const ADDRESS_LIMITS = { countedPerDay: 2, attemptsPerHour: 6, keepMs: 2 * 24 * 60 * 60_000 }
 
+/** "Suggest three lines": each one costs Firecrawl credits. Days are UTC days. Rows are deleted after `keepMs`. */
+export const SUGGESTION_LIMITS = { perAddressPerDay: 5, totalPerDay: 150, keepMs: 2 * 24 * 60 * 60_000 }
+/** The whole suggestion action, link check included. */
+export const SUGGEST_ACTION_MS = 45_000
+/** The most Firecrawl is given to read one page. */
+export const SCRAPE_TIMEOUT_MS = 30_000
+/** A suggestion still marked reading after this is over. */
+export const STUCK_READING_MS = 90_000
+
 export const MAX_LINES = 3
 export const MAX_LINE_LENGTH = 140
 

@@ -16,9 +16,9 @@ export const NO_KEY_MESSAGE =
   'Could not test: the phone service is not connected yet (the Revyl key is not set). Nothing was run.'
 const SERVICE_MESSAGE = 'The testing service had a problem, so this line could not be tested.'
 
-const lookup: Lookup = async (host) => (await dnsLookup(host, { all: true })).map((entry) => entry.address)
+export const lookup: Lookup = async (host) => (await dnsLookup(host, { all: true })).map((entry) => entry.address)
 
-const fetchHead: FetchHead = async (url, signal) => {
+export const fetchHead: FetchHead = async (url, signal) => {
   const response = await fetch(url, { redirect: 'manual', signal })
   await response.body?.cancel()
   return { status: response.status, location: response.headers.get('location') }
