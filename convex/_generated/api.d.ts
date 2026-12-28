@@ -13,6 +13,7 @@ import type * as boardActions from "../boardActions.js";
 import type * as crons from "../crons.js";
 import type * as lib_address from "../lib/address.js";
 import type * as lib_config from "../lib/config.js";
+import type * as lib_failureReport from "../lib/failureReport.js";
 import type * as lib_fakeRunner from "../lib/fakeRunner.js";
 import type * as lib_layout from "../lib/layout.js";
 import type * as lib_lines from "../lib/lines.js";
@@ -39,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   "lib/address": typeof lib_address;
   "lib/config": typeof lib_config;
+  "lib/failureReport": typeof lib_failureReport;
   "lib/fakeRunner": typeof lib_fakeRunner;
   "lib/layout": typeof lib_layout;
   "lib/lines": typeof lib_lines;
