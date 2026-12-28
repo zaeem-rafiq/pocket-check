@@ -16,10 +16,13 @@ export const SUGGEST_SCHEMA = {
 }
 
 export const SUGGEST_PROMPT = [
-  'List up to three things a first-time visitor must be able to do or see on this page on a phone.',
-  'Each must be checkable by looking at the screen after at most four taps, without signing in, paying, sending a message or changing data.',
-  'Name the exact visible button, link or heading text.',
-  'One short sentence each, under 90 characters, no quotation marks.',
+  'Write up to three test statements for this page, for a tester who opens it on a phone.',
+  'Each statement is one full sentence that is either true or false, and says what must be seen or what must happen.',
+  'Good examples: The Sign up button is visible without scrolling. Tapping Pricing in the menu opens a page with the heading Plans. The page shows the heading Latest articles.',
+  'Bad examples, never write these: Sign up. Pricing. FAQ. A bare button or link name is not a statement.',
+  'Use the exact visible text of a button, link or heading from this page inside the sentence.',
+  'Each must be checkable after at most four taps, without signing in, paying, sending a message or changing data.',
+  'Under 90 characters each, no quotation marks. Choose the three things that matter most to a first-time visitor.',
   'Return fewer than three, or none, if the page does not support them.',
 ].join(' ')
 
