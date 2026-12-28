@@ -13,14 +13,14 @@
 - **Auth:** none
 - **AI models:** none called directly. Revyl's agent judges each line, and Firecrawl's JSON extraction writes the suggested lines
 - **Started:** 2026-12-22T01:18:27Z
-- **Last updated:** 2026-12-28T03:01:53Z
+- **Last updated:** 2026-12-28T04:25:00Z
 
 ## Partner evidence
 
 - **Convex:** runs, per-phone results and board tables; a one-at-a-time queue; the run action; a cron that ends stuck runs; screenshots in file storage; live queries in the client (`convex/schema.ts`, `convex/runs.ts`, `convex/runActions.ts`, `convex/crons.ts`, `src/data/convexBackend.ts`)
 - **Revyl:** the Verify SDK opens a cloud iOS simulator, a cloud Android emulator and a cloud Chrome session; Revyl's agent tries and judges each line; a screenshot is taken after each step (`convex/lib/revylRunner.ts`, `convex/lib/phoneRunner.ts`, `convex/lib/webLayout.ts`, `scripts/revyl-spike.mts`)
 - **Firecrawl:** "Suggest three lines" reads the pasted page with one `scrape` call in JSON format and returns up to three test statements; limits per address and per day sit in front of it (`convex/lib/pageReader.ts`, `convex/suggestionActions.ts`, `convex/suggestions.ts`, `src/pages/Home.tsx`)
-- **Sentry:** `@sentry/node` reports each "could not test" failure and each page Firecrawl could not read, with where it failed, a short code and the row id only. It sends nothing until `SENTRY_DSN` is set in the Convex deployment (`convex/lib/failureReport.ts`, `convex/runActions.ts`, `convex/suggestionActions.ts`)
+- **Sentry:** `@sentry/node` reports each "could not test" failure and each page Firecrawl could not read, with where it failed, a short code and the row id only. `SENTRY_DSN` is set on the deployment, and a report from the public link arrived in Sentry on 2026-12-28 (`convex/lib/failureReport.ts`, `convex/runActions.ts`, `convex/suggestionActions.ts`)
 
 ## Log
 
