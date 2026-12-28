@@ -2,6 +2,8 @@
 
 **Try it: https://avid-cheetah-280.convex.site** (no login)
 
+**Watch the 1-minute demo:** [docs/demo/pocket-check-demo.mp4](docs/demo/pocket-check-demo.mp4). The voice is synthetic (the open model Kokoro-82M) and the music is computed. The report in it is from a real run.
+
 Paste your app's link, write up to three things that must work, and a cloud iPhone and a cloud Android phone try each one. You get pass or fail for every line, with the reason and a screenshot.
 
 59 of the 69 Build Break entries on the [board](https://avid-cheetah-280.convex.site/board) have a tap target under 44 px, measured by code in Chrome at phone width. A run on a live site judged all six lines, three on each phone, in 3 minutes 37 seconds.
