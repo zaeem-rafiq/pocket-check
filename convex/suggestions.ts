@@ -29,6 +29,14 @@ export const request = mutation({
       .withIndex('by_createdAt', (q) => q.gte('createdAt', dayStart))
       .take(SUGGESTION_LIMITS.totalPerDay)
     if (all.length >= SUGGESTION_LIMITS.totalPerDay) return { ok: false as const, kind: 'limit' as const }
+    const month = new Date(now).toISOString().slice(0, 7)
+    const counter = await ctx.db
+      .query('suggestionMonths')
+      .withIndex('by_month', (q) => q.eq('month', month))
+      .unique()
+    if ((counter?.count ?? 0) >= SUGGESTION_LIMITS.totalPerMonth) return { ok: false as const, kind: 'limit' as const }
+    if (counter) await ctx.db.patch('suggestionMonths', counter._id, { count: counter.count + 1 })
+    else await ctx.db.insert('suggestionMonths', { month, count: 1 })
 
     const id = await ctx.db.insert('suggestions', { url: url.url, status: 'reading', lines: [], createdAt: now, address })
     await ctx.scheduler.runAfter(0, internal.suggestionActions.read, { id })

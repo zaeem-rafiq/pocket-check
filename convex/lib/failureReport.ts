@@ -2,7 +2,6 @@
 // Reports a backend failure to Sentry, so a "could not test" has a record outside the Convex log.
 // Without SENTRY_DSN nothing is sent. A report never carries the pasted link, a line's text or a
 // visitor's address: only where it failed, a short code, and the id of the row.
-import * as Sentry from '@sentry/node'
 
 export type Failure = {
   /** The part that failed. */
@@ -39,8 +38,10 @@ export function errorCode(error: unknown): string {
 
 let sentry: Sender | null = null
 
-function sentrySender(dsn: string): Sender {
+/** The SDK is loaded only when there is something to send, so a fault in it cannot stop an action from starting. */
+async function sentrySender(dsn: string): Promise<Sender> {
   if (sentry) return sentry
+  const Sentry = await import('@sentry/node')
   Sentry.init({
     dsn,
     // No automatic instrumentation: only the reports below are sent.
@@ -70,7 +71,7 @@ export function failureReporter(sender?: Sender | null) {
       if (failures.length === 0) return 0
       try {
         const dsn = process.env.SENTRY_DSN
-        const target = sender === undefined ? (dsn ? sentrySender(dsn) : null) : sender
+        const target = sender === undefined ? (dsn ? await sentrySender(dsn) : null) : sender
         if (!target) return 0
         const batch = failures.splice(0)
         for (const failure of batch) {

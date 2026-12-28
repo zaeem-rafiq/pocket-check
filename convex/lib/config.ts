@@ -11,7 +11,8 @@ export const CAPS = { total: 60, perDay: 15, reserve: 20, reservePerDay: 5 }
 export const ADDRESS_LIMITS = { countedPerDay: 2, attemptsPerHour: 6, keepMs: 2 * 24 * 60 * 60_000 }
 
 /** "Suggest three lines": each one costs Firecrawl credits. Days are UTC days. Rows are deleted after `keepMs`. */
-export const SUGGESTION_LIMITS = { perAddressPerDay: 5, totalPerDay: 150, keepMs: 2 * 24 * 60 * 60_000 }
+/** At 5 credits each, `totalPerMonth` keeps a UTC month inside Firecrawl's free 1,000 credits. */
+export const SUGGESTION_LIMITS = { perAddressPerDay: 5, totalPerDay: 30, totalPerMonth: 180, keepMs: 2 * 24 * 60 * 60_000 }
 /** The whole suggestion action, link check included. */
 export const SUGGEST_ACTION_MS = 45_000
 /** The most Firecrawl is given to read one page. */

@@ -30,7 +30,7 @@ async function readLines(url: string): Promise<string[] | null> {
   const timeout = Math.min(SCRAPE_TIMEOUT_MS, deadline - Date.now() - MARGIN_MS)
   const answer = await firecrawlReader(key).read(url, timeout)
   if (typeof answer !== 'object' || answer === null || !('lines' in answer) || !Array.isArray(answer.lines)) return null
-  return answer.lines.filter((line): line is string => typeof line === 'string')
+  return answer.lines.slice(0, 10).filter((line): line is string => typeof line === 'string')
 }
 
 export const read = internalAction({
@@ -46,7 +46,10 @@ export const read = internalAction({
       console.error(`The page was not read: ${errorCode(error)}`)
       failures.add({ where: 'suggestion', code: `NOT_READ_${errorCode(error)}`, rowId: id })
     }
-    await ctx.runMutation(internal.suggestions.finish, { id, lines })
-    await failures.send()
+    try {
+      await ctx.runMutation(internal.suggestions.finish, { id, lines })
+    } finally {
+      await failures.send()
+    }
   },
 })

@@ -75,7 +75,7 @@ describe('asking for suggestions', () => {
     expect((await ask(t)).ok).toBe(true)
   })
 
-  it('allows 150 a day in all', async () => {
+  it('allows 30 a day in all', async () => {
     const t = setup()
     await t.run(async (ctx) => {
       for (let i = 0; i < SUGGESTION_LIMITS.totalPerDay - 1; i++) {
@@ -85,6 +85,19 @@ describe('asking for suggestions', () => {
     expect((await ask(t)).ok).toBe(true)
     expect(await ask(t, '203.0.113.8')).toEqual({ ok: false, kind: 'limit' })
     expect(await rows(t)).toHaveLength(SUGGESTION_LIMITS.totalPerDay)
+  })
+
+  it('allows 180 in a UTC month, counted apart from the rows, then starts again the next month', async () => {
+    const t = setup()
+    const month = new Date().toISOString().slice(0, 7)
+    await t.run(async (ctx) => {
+      await ctx.db.insert('suggestionMonths', { month, count: SUGGESTION_LIMITS.totalPerMonth - 1 })
+    })
+    expect((await ask(t)).ok).toBe(true)
+    expect(await ask(t, '203.0.113.8')).toEqual({ ok: false, kind: 'limit' })
+    expect(await rows(t)).toHaveLength(1)
+    vi.setSystemTime(new Date('2027-01-01T00:00:01Z'))
+    expect((await ask(t, '203.0.113.8')).ok).toBe(true)
   })
 
   it('stores a hash of the address, and shows a page only the status and lines', async () => {

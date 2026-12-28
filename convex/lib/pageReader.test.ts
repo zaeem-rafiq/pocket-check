@@ -29,13 +29,13 @@ describe('the Firecrawl reader', () => {
     expect(sdk.calls).toEqual([
       [
         'https://example.com/',
-        { formats: [{ type: 'json', schema: SUGGEST_SCHEMA, prompt: SUGGEST_PROMPT }], onlyMainContent: false, timeout: 30_000, autoResume: false },
+        { formats: [{ type: 'json', schema: SUGGEST_SCHEMA, prompt: SUGGEST_PROMPT }], onlyMainContent: false, parsers: [{ type: 'pdf', maxPages: 1 }], timeout: 30_000, autoResume: false },
       ],
     ])
   })
 
   it('treats an error page as not read', async () => {
     sdk.page = { json: { lines: ['Access denied is visible'] }, metadata: { statusCode: 403 } }
-    await expect(firecrawlReader('test-value-not-a-key').read('https://example.com/', 30_000)).rejects.toThrow('error')
+    await expect(firecrawlReader('test-value-not-a-key').read('https://example.com/', 30_000)).rejects.toMatchObject({ name: 'TargetPageError' })
   })
 })

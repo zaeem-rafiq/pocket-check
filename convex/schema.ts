@@ -81,6 +81,9 @@ export default defineSchema({
     .index('by_address_and_at', ['address', 'at'])
     .index('by_at', ['at']),
 
+  /** How many suggestions were accepted in one UTC month, such as 2026-12. Kept, because the rows are deleted. */
+  suggestionMonths: defineTable({ month: v.string(), count: v.number() }).index('by_month', ['month']),
+
   /** One press of "Suggest three lines". Deleted after two days. */
   suggestions: defineTable({
     url: v.string(),

@@ -134,18 +134,27 @@ export const execute = internalAction({
               : { state: 'could_not_test', reason: result.reason },
           })
         }
-        await Promise.allSettled([
+        const parts = await Promise.allSettled([
           runPhone(ctx, runId, 'ios', run.url, run.lines, deadline, failures),
           runPhone(ctx, runId, 'android', run.url, run.lines, deadline, failures),
           measure(),
         ])
+        for (const [index, part] of parts.entries()) {
+          if (part.status === 'rejected') {
+            const where = (['ios', 'android', 'layout'] as const)[index] ?? 'run'
+            failures.add({ where, code: `REJECTED_${errorCode(part.reason)}`, rowId: runId })
+          }
+        }
       }
     } catch (error) {
       failures.add({ where: 'run', code: `STOPPED_${errorCode(error)}`, rowId: runId })
       throw error
     } finally {
-      await ctx.runMutation(internal.runs.finalize, { runId, message })
-      await failures.send()
+      try {
+        await ctx.runMutation(internal.runs.finalize, { runId, message })
+      } finally {
+        await failures.send()
+      }
     }
   },
 })

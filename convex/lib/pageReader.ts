@@ -26,6 +26,11 @@ export const SUGGEST_PROMPT = [
   'Return fewer than three, or none, if the page does not support them.',
 ].join(' ')
 
+/** The pasted page itself answered with an error, which is not a fault of the service. */
+export class TargetPageError extends Error {
+  override name = 'TargetPageError'
+}
+
 export function firecrawlReader(apiKey: string): PageReader {
   // One attempt only: a retry could spend the credits twice.
   const client = new Firecrawl({ apiKey, maxRetries: 1 })
@@ -34,12 +39,14 @@ export function firecrawlReader(apiKey: string): PageReader {
       const page = await client.scrape(url, {
         formats: [{ type: 'json', schema: SUGGEST_SCHEMA, prompt: SUGGEST_PROMPT }],
         onlyMainContent: false,
+        // A PDF costs a credit for every page parsed, so a long one is read on its first page only.
+        parsers: [{ type: 'pdf', maxPages: 1 }],
         timeout: timeoutMs,
         // Otherwise the SDK may wait and send the request again, past the time given.
         autoResume: false,
       })
       // Lines written from an error or "access denied" page would test the wrong thing.
-      if ((page.metadata?.statusCode ?? 200) >= 400) throw new Error('The page answered with an error.')
+      if ((page.metadata?.statusCode ?? 200) >= 400) throw new TargetPageError()
       return page.json
     },
   }
