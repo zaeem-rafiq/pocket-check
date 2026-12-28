@@ -2,7 +2,7 @@
 
 **Try it: https://avid-cheetah-280.convex.site** (no login)
 
-**Watch the 1-minute demo:** [docs/demo/pocket-check-demo.mp4](docs/demo/pocket-check-demo.mp4). The voice is synthetic (the open model Kokoro-82M) and the music is computed. The report in it is from a real run.
+**Watch the 1-minute demo:** [avid-cheetah-280.convex.site/demo.mp4](https://avid-cheetah-280.convex.site/demo.mp4). The voice is synthetic (the open model Kokoro-82M) and the music is computed. The report in it is from a real run.
 
 Paste your app's link, write up to three things that must work, and a cloud iPhone and a cloud Android phone try each one. You get pass or fail for every line, with the reason and a screenshot.
 
