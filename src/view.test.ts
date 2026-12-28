@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sampleRun } from './testing/samples.ts'
-import { clock, duration, faultCount, headline, reportShot } from './view.ts'
+import { clock, duration, faultCount, headline, reportShot, siteName } from './view.ts'
 
 describe('report headline', () => {
   it('names the phone with the failure and counts layout faults by check', () => {
@@ -39,5 +39,14 @@ describe('report headline', () => {
     expect(faultCount({ sidewaysPx: 0, smallTargets: 5 })).toBe(1)
     expect(reportShot(sampleRun('done'), 'android').kind).toBe('failed')
     expect(reportShot(sampleRun('done'), 'ios').kind).toBe('last')
+  })
+})
+
+describe('siteName', () => {
+  it("calls this site's demo shop by name and any other site by its host", () => {
+    expect(siteName('https://pocket.example/demo-shop', 'pocket.example')).toBe('our demo shop')
+    expect(siteName('https://pocket.example/demo-shop/', 'pocket.example')).toBe('our demo shop')
+    expect(siteName('https://pocket.example/board', 'pocket.example')).toBe('pocket.example')
+    expect(siteName('https://other.example/demo-shop', 'pocket.example')).toBe('other.example')
   })
 })

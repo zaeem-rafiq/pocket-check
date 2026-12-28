@@ -8,6 +8,12 @@ export type Ring = 'ok' | 'bad' | 'idle'
 
 export const hostOf = (url: string) => new URL(url).host
 
+/** The name the home page gives a featured report's site. This site's own /demo-shop is "our demo shop". */
+export const siteName = (url: string, here: string) => {
+  const site = new URL(url)
+  return site.host === here && /^\/demo-shop\/?$/.test(site.pathname) ? 'our demo shop' : site.host
+}
+
 export const resultFor = (run: RunView, platform: Platform, line: number) =>
   run.results.find((result) => result.platform === platform && result.line === line)
 

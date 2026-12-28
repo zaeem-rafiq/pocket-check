@@ -5,7 +5,7 @@ import { Message, Safe } from '../components/Frame.tsx'
 import { Phones, type PhoneShow } from '../components/Phones.tsx'
 import { useBackend, type Platform, type RunView } from '../data/backend.ts'
 import { follow, navigate, readDraft } from '../router.ts'
-import { faultCount, hostOf, reportShot, tally } from '../view.ts'
+import { faultCount, hostOf, reportShot, siteName, tally } from '../view.ts'
 
 // Shown as grey hints only. A visitor's own app may have none of these, so they are never sent.
 const EXAMPLE_LINES = [
@@ -361,7 +361,7 @@ function Featured({ run }: { run: RunView }) {
   const measured = run.layout.state === 'measured' ? ` · ${faultCount(run.layout)} layout faults` : ''
   return (
     <>
-      <Phones small show={{ ios: show('ios'), android: show('android') }} caption={`A real report: ${host}${measured}`} />
+      <Phones small show={{ ios: show('ios'), android: show('android') }} caption={`A real report: ${siteName(run.url, window.location.host)}${measured}`} />
       <a className="tl" href={`/r/${run.id}`} onClick={follow}>
         Open this report
       </a>
