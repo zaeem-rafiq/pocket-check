@@ -79,3 +79,8 @@ Failures that the app shows as "could not test" are now reported to Sentry,
 without the link, the line text or the visitor's address. The built screens are
 served from Convex with the static hosting component, so the app has one public
 address (`convex/lib/failureReport.ts`, `convex/convex.config.ts`).
+
+### 2026-12-28 - 68ef8f7
+Submitted to Week 2. The one-minute demo video is served by the app at
+`/demo.mp4` and is on YouTube (https://youtu.be/6fNwfxJNYIw). Its voice is the
+open model Kokoro-82M and its music is computed (`public/demo.mp4`, `README.md`).

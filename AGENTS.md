@@ -2,7 +2,7 @@
 
 Paste your app's link, write three things that must work, and watch a cloud iPhone and Android phone test them.
 
-Status: the owner approved the brief and the screens on 2026-12-21, and the public repository and the public link on 2026-12-27. The app is served from Convex at https://avid-cheetah-280.convex.site, which is the project's development deployment. No production deployment exists yet. The submission still needs the owner's approval.
+Status: the owner approved the brief and the screens on 2026-12-21, and the public repository and the public link on 2026-12-27. The app is served from Convex at https://avid-cheetah-280.convex.site, which is the project's development deployment. No production deployment exists yet. The owner submitted the app to Week 2 on 2026-12-28, with the demo video at https://youtu.be/6fNwfxJNYIw. An edit to the submission, or an entry in a later week, still needs the owner's approval.
 
 ## Hackathon
 
