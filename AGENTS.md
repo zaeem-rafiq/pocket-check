@@ -30,6 +30,7 @@ Week 3 closes Sunday, January 3, 2027 at 11:59 PM PT. Entering the same app need
 - YouTube cannot replace a video file. A new cut gets a new link, and the submission must be edited with it.
 - Create a production deployment, with the owner's approval. It starts with no data and no keys.
 - `main` requires the `check` run to pass. Merge the open Dependabot pull request only after its check passes.
+- HouseOS won Week 2 and Aloud won Week 1. Pocket Check won nothing in Week 2, so it may still win a weekly prize. `docs/private-notes.md` holds a study of both winners (section "Winners study"). Its leads, from two winners only: show a real result on the first screen with no input and no wait, open the README with a moving picture, publish a table of measured proof, and give each partner row the date it ran live. Partner count is not a lead: Aloud won with 4, the same as Pocket Check.
 
 ## Partner tools
 
