@@ -13,6 +13,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@convex-dev/static-hosting": "0.2.2",
     "@revyl/verify": "^0.9.4",
     "@sentry/node": "11.29.0",
     "convex": "^1.52.0",
