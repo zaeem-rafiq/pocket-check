@@ -1,8 +1,8 @@
 // The thin layer between Pocket Check and Revyl: "run these plain-English lines against this link
 // on this platform". It has no SDK import, so the real runner (revylRunner.ts) and the fake
 // (fakeRunner.ts) share the same step sequence.
-// NOT VERIFIED AGAINST REVYL: the sequence is shaped after docs/sponsors/revyl/verify.md and has
-// only been exercised with the fake.
+// The sequence ran against Revyl through revylRunner.ts from 2026-12-22 (see hackathon.md). Its
+// unit tests use the fake.
 import {
   CALL_LIMIT_MS,
   INSTRUCTION_TIMEOUT_MS,
